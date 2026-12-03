@@ -1,0 +1,35 @@
+---
+- name: Bootstrap
+  hosts: "stages"
+  gather_facts: false
+  become: "{{ awx_job_id is not defined }}"
+  tags:
+    - always
+  pre_tasks:
+    - name: Load vault secrets in case of local rollout
+      ansible.builtin.include_vars:
+        file: "/localhome/ansible_vault_secrets.yml"
+      when: "'/localhome/ansible_vault_secrets.yml' is file"
+  roles:
+    - bootstrap
+
+# Ensures a GitLab agent for Kubernetes exists for each application and stores
+# its token in 1Password.
+
+# Add -e gitlab_agent_rotate_tokens=true to issue new tokens for agents that
+# already exist (old tokens are revoked after the new one is stored).
+- name: Sync GitLab agents to 1Password
+  hosts: "instances"
+  gather_facts: false
+  vars:
+    gitlab_agent_rotate_tokens: true
+  pre_tasks:
+    - name: Load vault secrets in case of local rollout
+      ansible.builtin.include_vars:
+        file: "/localhome/ansible_vault_secrets.yml"
+      when: "'/localhome/ansible_vault_secrets.yml' is file"
+  tasks:
+    - name: Run PostgreSQL backup
+      ansible.builtin.include_role:
+        name: gitlab_agent
+        tasks_from: configure_gitlab.yml

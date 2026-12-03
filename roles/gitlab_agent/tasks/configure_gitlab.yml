@@ -1,0 +1,97 @@
+---
+- name: Create agent {{ _agent_name }} (400 means it already exists)
+  ansible.builtin.uri:
+    url: "{{ _gitlab_api }}/cluster_agents"
+    method: POST
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_agent_gitlab_token }}"
+    body_format: json
+    body:
+      name: "{{ _agent_name }}"
+    status_code: [201, 400]
+    return_content: true
+  register: _created_agent
+  failed_when: >-
+    _created_agent.status not in [201, 400] or
+    (_created_agent.status == 400 and 'taken' not in (_created_agent.json | string))
+  # no_log: true
+
+- name: Remember whether agent is new
+  ansible.builtin.set_fact:
+    _agent_is_new: "{{ _created_agent.status == 201 }}"
+
+# The id of an existing agent is only needed when rotating its token
+- name: Look up id of existing agent
+  ansible.builtin.uri:
+    url: "{{ _gitlab_api }}/cluster_agents?per_page=100"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_agent_gitlab_token }}"
+    return_content: true
+  register: _existing_agents
+  when: not _agent_is_new and gitlab_agent_rotate_tokens
+  no_log: true
+
+- name: Remember agent id
+  ansible.builtin.set_fact:
+    _agent_id: >-
+      {{ _created_agent.json.id if _agent_is_new else
+      (_existing_agents.json | selectattr('name', 'equalto', _agent_name) | first).id
+      if gitlab_agent_rotate_tokens else '' }}
+
+- name: Skip existing agent {{ _agent_name }}
+  ansible.builtin.debug:
+    msg: Agent exists, keeping current 1Password item (set gitlab_agent_rotate_tokens=true to rotate)
+  when: not _agent_is_new and not gitlab_agent_rotate_tokens
+
+- name: Issue token and store it
+  when: _agent_is_new or gitlab_agent_rotate_tokens
+  block:
+    - name: List current tokens
+      ansible.builtin.uri:
+        url: "{{ _gitlab_api }}/cluster_agents/{{ _agent_id }}/tokens"
+        headers:
+          PRIVATE-TOKEN: "{{ gitlab_agent_gitlab_token }}"
+        return_content: true
+      register: _old_tokens
+      no_log: true
+
+    - name: Revoke previous tokens
+      ansible.builtin.uri:
+        url: "{{ _gitlab_api }}/cluster_agents/{{ _agent_id }}/tokens/{{ item.id }}"
+        method: DELETE
+        headers:
+          PRIVATE-TOKEN: "{{ gitlab_agent_gitlab_token }}"
+        status_code: [204, 404]
+      loop: "{{ _old_tokens.json | list }}"
+      when: gitlab_agent_rotate_tokens and not _agent_is_new
+      no_log: true
+
+    - name: Create agent token
+      ansible.builtin.uri:
+        url: "{{ _gitlab_api }}/cluster_agents/{{ _agent_id }}/tokens"
+        method: POST
+        headers:
+          PRIVATE-TOKEN: "{{ gitlab_agent_gitlab_token }}"
+        body_format: json
+        body:
+          name: "ansible-{{ lookup('ansible.builtin.pipe', 'date -u +%Y%m%d%H%M%S') }}"
+        status_code:
+          - 201
+        return_content: true
+      register: _new_token
+      # no_log: true
+
+    - name: Write token to 1Password
+      dbildungscloud.onepwd.item:
+        service_account_token: "{{ op_credentials.OP_SERVICE_ACCOUNT_TOKEN }}"
+        vault: "{{ instance_vault }}"
+        name: "{{ _item_name }}"
+        session_shorthand: ansible-run
+        fields:
+          - name: username
+            type: text
+            value: "{{ _agent_name }}"
+          - name: password
+            type: password
+            value: "{{ _new_token.json.token }}"
+      no_log: true
