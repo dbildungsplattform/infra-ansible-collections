@@ -14,7 +14,7 @@
   failed_when: >-
     _created_agent.status not in [201, 400] or
     (_created_agent.status == 400 and 'taken' not in (_created_agent.json | string))
-  # no_log: true
+  no_log: true
 
 - name: Remember whether agent is new
   ansible.builtin.set_fact:
@@ -79,7 +79,7 @@
           - 201
         return_content: true
       register: _new_token
-      # no_log: true
+      no_log: true
 
     - name: Write token to 1Password
       dbildungscloud.onepwd.item:
