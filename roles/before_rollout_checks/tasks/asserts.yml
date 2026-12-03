@@ -101,7 +101,9 @@
         that:
           - before_rollout_checks_repo_url is string
           - before_rollout_checks_repo_url | length > 0
-        fail_msg: "before_rollout_checks_repo_url must be a non-empty string when running on AWX (the project dir has no .git)."
+          - before_rollout_checks_repo_auth_url is string
+          - before_rollout_checks_repo_auth_url | length > 0
+        fail_msg: "before_rollout_checks_repo(_auth)_url must be a non-empty string when running on AWX (the project dir has no .git)."
         quiet: true
       when: awx_project_revision is defined
 

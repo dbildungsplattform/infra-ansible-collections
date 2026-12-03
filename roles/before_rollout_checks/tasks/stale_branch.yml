@@ -11,8 +11,8 @@
   block:
     - name: Fail if no repo URL is configured on AWX
       ansible.builtin.assert:
-        that: before_rollout_checks_repo_url | length > 0
-        fail_msg: "before_rollout_checks_repo_url must be set when running on AWX."
+        that: before_rollout_checks_repo_auth_url | length > 0
+        fail_msg: "before_rollout_checks_repo_auth_url must be set when running on AWX."
       when: _bro_awx | bool
 
     - name: Create temporary directory for the bare clone
@@ -35,7 +35,7 @@
           - --single-branch
           - --branch
           - "{{ before_rollout_checks_remote_branch }}"
-          - "{{ before_rollout_checks_repo_url }}"
+          - "{{ before_rollout_checks_repo_auth_url }}"
           - "{{ _before_rollout_checks_tmp.path }}"
       changed_when: false
       delegate_to: localhost

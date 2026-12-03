@@ -92,7 +92,7 @@ Booleans may be real booleans or strings such as `true`/`false`/`yes`/`no` (as p
     - role: before_rollout_checks
       vars:
         before_rollout_checks_local_allowed_groups: [project_dev, project_infradev]
-        before_rollout_checks_repo_url: "https://{{ before_rollout_checks_git_user }}:{{ before_rollout_checks_git_token }}@github.com/org/repo.git"
+        before_rollout_checks_repo_url: "github.com/org/repo.git"
     - role: my_application
 ```
 
@@ -217,6 +217,6 @@ aws --endpoint-url https://s3.example.com s3 cp s3://my-project-state/.lock.json
 ## AWX setup
 
 - **Project:** enable "Update revision on job launch".
-- **Repo access:** set `before_rollout_checks_repo_url`. For a GitHub PAT, create a custom credential type that injects the username and token as extra vars (for example `before_rollout_checks_git_user` / `before_rollout_checks_git_token`) and build the URL from them. Use a dedicated read-only token (fine-grained, Contents: read). The clone task uses `no_log`.
+- **Repo access:** set `before_rollout_checks_repo_url`. For a GitHub PAT, create a custom credential type that injects the username and token as extra vars ( `before_rollout_checks_git_user` / `before_rollout_checks_git_token`). They are used to build the `before_rollout_checks_repo_auth_url`. Use a dedicated read-only token (fine-grained, Contents: read). The clone task uses `no_log`.
 - **Lock:** map the S3 variables to credentials of your project, for example via a custom credential type.
 - **Branch override:** enable "Allow branch override" on the job template if you roll out feature branches. The check then compares `awx_job_scm_branch`.
