@@ -1,9 +1,8 @@
 ---
-# Ensures a GitLab agent for Kubernetes exists for each application and stores
-# its token in 1Password.
+# Ensures a GitLab agent for Kubernetes exists for each application, rotates,
+# and stores its token in 1Password.
 
-# Add -e gitlab_agent_rotate_tokens=true to issue new tokens for agents that
-# already exist (old tokens are revoked after the new one is stored).
+
 - name: Sync GitLab agents to 1Password
   hosts: "instances"
   gather_facts: false
