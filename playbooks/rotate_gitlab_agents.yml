@@ -1,18 +1,4 @@
 ---
-- name: Bootstrap
-  hosts: "stages"
-  gather_facts: false
-  become: "{{ awx_job_id is not defined }}"
-  tags:
-    - always
-  pre_tasks:
-    - name: Load vault secrets in case of local rollout
-      ansible.builtin.include_vars:
-        file: "/localhome/ansible_vault_secrets.yml"
-      when: "'/localhome/ansible_vault_secrets.yml' is file"
-  roles:
-    - bootstrap
-
 # Ensures a GitLab agent for Kubernetes exists for each application and stores
 # its token in 1Password.
 
