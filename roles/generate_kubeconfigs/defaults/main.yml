@@ -5,15 +5,15 @@ generate_kubeconfigs_kubeconfig: ""
 generate_kubeconfigs_cluster_name: ""
 
 # Users (dicts with name, personal, permissions.kubernetes, ...)
-generate_kubeconfigs_present_users: ""
-generate_kubeconfigs_absent_users: ""
+generate_kubeconfigs_present_users: []
+generate_kubeconfigs_absent_users: []
 # Names of users whose service account token should be regenerated
-generate_kubeconfigs_regenerate_users: ""
+generate_kubeconfigs_regenerate_users: []
 
 # ClusterRoles to create, list of dicts with name, hosts, rules and optional labels
-generate_kubeconfigs_kubernetes_roles: ""
+generate_kubeconfigs_kubernetes_roles: []
 # Rules of the ClusterRole, only used if _create_clusterrole is true in serviceaccounts.yml
-generate_kubeconfigs_serviceaccount_rules: ""
+generate_kubeconfigs_serviceaccount_rules: []
 
 # Proxy used to reach the cluster API and written into the generated kubeconfigs
 generate_kubeconfigs_proxy_url: ""
