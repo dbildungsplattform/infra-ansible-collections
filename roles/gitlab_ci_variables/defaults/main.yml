@@ -3,13 +3,10 @@ gitlab_api_url: https://gitlab.com
 # Must be provided, e.g. via a 1Password lookup
 gitlab_api_token: ""
 
-# Registry map: registry host -> credentials looked up in 1Password
+# Registry map: registry host
 # gitlab_registries:
 #   registry.example.com:
-#     username: ci-bot
-#     op_item: Registry Example
-#     op_field: token        # default: password
-#     op_vault: Infra        # optional
+#     token: token
 gitlab_registries: {}
 
 # Project map: project path -> settings
