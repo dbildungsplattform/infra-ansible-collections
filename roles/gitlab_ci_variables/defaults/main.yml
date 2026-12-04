@@ -1,0 +1,62 @@
+---
+gitlab_api_url: "https://git.dataport.de"
+# Must be provided, e.g. via a 1Password lookup
+gitlab_api_token: "{{ gitlab_token }}"
+
+# Registry map: registry host -> credentials looked up in 1Password
+# gitlab_registries:
+#   registry.example.com:
+#     username: ci-bot
+#     op_item: Registry Example
+#     op_field: token        # default: password
+#     op_vault: Infra        # optional
+
+
+gitlab_registries:
+  registry.example.com:
+    token: "{{ lookup('community.general.onepassword', cfg.op_item,
+                field=cfg.op_field | default(gitlab_op_default_field),
+                vault=cfg.op_vault | default(omit)) }}"
+  "common-docker-container-remote.repo-ex.zcdi.dataport.de:":
+    token: ""
+  "common-docker-container-remote.repo-ex.zcdi.dataport.de:443":
+    token: ""
+  "dimage-base-release.repo-ex.zcdi.dataport.de":
+    token: ""
+  "dimage-service-release.repo-ex.zcdi.dataport.de":
+    token: ""
+  "dops-prod-images.repo-ex.zcdi.dataport.de":
+    token: ""
+
+
+
+
+# Project map: project path -> settings
+# gitlab_projects:
+#   group/project-a:
+#     docker_registries: [registry.example.com]
+#     variables:
+#       FOO: {op_item: Foo, op_field: password, masked: true, protected: true}
+#       BAR: {value: literal}
+gitlab_projects:
+  dops/renovate:
+    docker_registries:
+      # GITLAB_TOKEN:
+      # GITHUB_TOKEN:
+      # ENRICHMENT_TOKEN:
+      # COOL_REGISTRY_USER:
+      # COOL_REGISTRY_PASSWORD:
+      # ARTIFACTORY_READ_USER_ER_PROD:
+      # ARTIFACTORY_READ_USER:
+      # ARTIFACTORY_READ_TOKEN_ER_PROD:
+      # ARTIFACTORY_READ_TOKEN
+
+
+
+
+
+gitlab_docker_auth_variable: DOCKER_AUTH_CONFIG
+gitlab_docker_auth_protected: false
+gitlab_docker_auth_environment_scope: "*"
+gitlab_purge_variables: false
+gitlab_op_default_field: password
