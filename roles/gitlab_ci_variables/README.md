@@ -13,12 +13,9 @@ Requires: `community.general` collection, the 1Password `op` CLI (signed in), an
     gitlab_api_token: "{{ lookup('community.general.onepassword', 'GitLab API', field='token') }}"
     gitlab_registries:
       registry.example.com:
-        username: ci-bot
-        op_item: Registry Example
-        op_field: token
+        token: token
       ghcr.io:
-        username: my-user
-        op_item: GitHub PAT
+        token: token
     gitlab_projects:
       group/project-a:
         docker_registries: [registry.example.com, ghcr.io]
