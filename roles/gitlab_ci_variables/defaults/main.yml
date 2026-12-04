@@ -1,0 +1,25 @@
+---
+gitlab_api_url: https://gitlab.com
+# Must be provided, e.g. via a 1Password lookup
+gitlab_api_token: ""
+
+# Registry map: registry host
+# gitlab_registries:
+#   registry.example.com:
+#     token: token
+gitlab_registries: {}
+
+# Project map: project path -> settings
+# gitlab_projects:
+#   group/project-a:
+#     docker_registries: [registry.example.com]
+#     variables:
+#       FOO: {op_item: Foo, op_field: password, masked: true, protected: true}
+#       BAR: {value: literal}
+gitlab_projects: {}
+
+gitlab_docker_auth_variable: DOCKER_AUTH_CONFIG
+gitlab_docker_auth_protected: false
+gitlab_docker_auth_environment_scope: "*"
+gitlab_purge_variables: false
+gitlab_op_default_field: password
