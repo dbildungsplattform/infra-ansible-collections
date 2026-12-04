@@ -20,7 +20,7 @@ generate_kubeconfigs_proxy_url: ""
 generate_kubeconfigs_proxy_headers: ""
 generate_kubeconfigs_proxy_domain: ""
 generate_kubeconfigs_proxy_port: ""
-generate_kubeconfigs_ignore_proxy: ""
+generate_kubeconfigs_ignore_proxy: false
 # User used to fetch the admin kubeconfig on AWX
 generate_kubeconfigs_proxy_user_awx: "awx"
 generate_kubeconfigs_proxy_pass: ""
