@@ -23,6 +23,7 @@ generate_kubeconfigs_proxy_port: ""
 generate_kubeconfigs_ignore_proxy: ""
 # User used to fetch the admin kubeconfig on AWX
 generate_kubeconfigs_proxy_user_awx: "awx"
+generate_kubeconfigs_proxy_pass: ""
 
 # 1Password
 generate_kubeconfigs_op_service_account_token: ""

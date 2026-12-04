@@ -21,11 +21,7 @@
     proxy_domain: "{{ generate_kubeconfigs_proxy_domain }}"
     proxy_port: "{{ generate_kubeconfigs_proxy_port }}"
     ignore_proxy: "{{ generate_kubeconfigs_ignore_proxy }}"
-    proxy_pass: |-
-      {{ lookup('community.general.onepassword',
-            'awx',
-            vault=generate_kubeconfigs_proxy_vault,
-            service_account_token=generate_kubeconfigs_op_service_account_token) }}
+    proxy_pass: "{{ generate_kubeconfigs_proxy_pass }}"
   ansible.builtin.import_role:
     name: dbildungscloud.infra.get_ionos_kubeconfig
   when: awx_job_id is defined
