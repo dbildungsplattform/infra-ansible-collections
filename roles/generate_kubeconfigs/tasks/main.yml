@@ -59,10 +59,11 @@
     kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
     proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
     proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
-    definition: "{{ item }}"
-  loop: "{{ _merged_resources | selectattr('metadata.name', 'in', (generate_kubeconfigs_absent_users | map(attribute='name'))) }}"
+    definition: "{{ item.0 }}"
+  loop: "{{ _merged_resources | product(generate_kubeconfigs_absent_users) | list }}"
+  when: item.0.metadata.name == (item.1.serviceaccount_name | default(item.1.name, true))
   loop_control:
-    label: "{{ item.kind }} {{ item.metadata.name }} ({{ item.metadata.namespace | default('') }})"
+    label: "{{ item.0.kind }} {{ item.0.metadata.name }} ({{ item.0.metadata.namespace | default('') }})"
 
 - name: Remove kubeconfigs of absent_users from 1Password
   # noqa: run-once[task]
