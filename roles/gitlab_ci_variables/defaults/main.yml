@@ -23,6 +23,3 @@ gitlab_docker_auth_protected: false
 gitlab_docker_auth_environment_scope: "*"
 gitlab_purge_variables: false
 gitlab_op_default_field: password
-
-# initialize auth list
-_gitlab_docker_auths: []
