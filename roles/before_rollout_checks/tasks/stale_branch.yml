@@ -33,7 +33,6 @@
           - clone
           - --bare
           - --filter=blob:none
-          - --single-branch
           - --branch
           - "{{ before_rollout_checks_remote_branch }}"
           - "{{ before_rollout_checks_repo_auth_url }}"
