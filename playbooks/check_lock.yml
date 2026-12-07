@@ -1,5 +1,5 @@
 ---
-# Acquire the rollout lock: -e before_rollout_checks_lock_comment="..." -e before_rollout_checks_lock_approx_until=2026-01-01T12:00Z
+# Inspect the state of the rollout lock.
 - name: Acquire rollout lock
   hosts: stages
   gather_facts: false
