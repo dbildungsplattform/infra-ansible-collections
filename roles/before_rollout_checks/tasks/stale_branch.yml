@@ -3,6 +3,7 @@
 # which we compare against a temporary bare clone of the remote.
 # Locally the working copy is used.
 - name: Verify that the current revision is not behind the remote branch
+  check_mode: false
   vars:
     _bro_awx: "{{ awx_project_revision is defined }}"
     _bro_range: >-
