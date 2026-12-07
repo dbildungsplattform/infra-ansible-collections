@@ -10,8 +10,7 @@ before_rollout_checks_lock_enabled: false
 
 before_rollout_checks_remote_name: origin
 before_rollout_checks_remote_branch: main
-# Required on AWX (no .git in the project dir), e.g. https://git.example.com/org/repo.git
-# Add credentials in the URL or via a git credential helper.
+# Required on AWX (no .git in the project dir), e.g. git.example.com/org/repo.git
 before_rollout_checks_repo_url: ""
 before_rollout_checks_repo_auth_url: "https://{{ before_rollout_checks_git_user }}:{{ before_rollout_checks_git_token }}@{{ before_rollout_checks_repo_url }}"
 
