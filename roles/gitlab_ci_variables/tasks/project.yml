@@ -1,4 +1,9 @@
 ---
+- name: Initialize per-project facts
+  ansible.builtin.set_fact:
+    _gitlab_docker_auths: {}
+    _gitlab_resolved_vars: {}
+
 - name: Build docker auths for {{ gitlab_project.key }}
   ansible.builtin.set_fact:
     _gitlab_docker_auths: >-
