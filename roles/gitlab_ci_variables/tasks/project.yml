@@ -9,7 +9,7 @@
     cfg: "{{ gitlab_registries[item] }}"
     token: "{{ cfg.token }}"
   loop: "{{ gitlab_project.value.docker_registries | default([]) }}"
-  no_log: true
+  # no_log: true
 
 - name: Resolve extra variables for {{ gitlab_project.key }}
   ansible.builtin.set_fact:
@@ -25,7 +25,7 @@
   loop: "{{ (gitlab_project.value.variables | default({})) | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
-  no_log: true
+  # no_log: true
 
 - name: Add docker auth variable
   ansible.builtin.set_fact:
@@ -39,7 +39,7 @@
           'environment_scope': gitlab_docker_auth_environment_scope
         } }) }}
   when: _gitlab_docker_auths | length > 0
-  no_log: true
+  # no_log: true
 
 - name: Apply variables on {{ gitlab_project.key }}
   community.general.gitlab_project_variable:
@@ -49,7 +49,7 @@
     purge: "{{ gitlab_purge_variables }}"
     vars: "{{ _gitlab_resolved_vars }}"
   when: _gitlab_resolved_vars | length > 0 or gitlab_purge_variables
-  no_log: true
+  # no_log: true
 
 - name: Reset per-project facts
   ansible.builtin.set_fact:
