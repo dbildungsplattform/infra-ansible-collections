@@ -19,7 +19,7 @@ argument_specs:
       before_rollout_checks_force_local_rollout:
         type: bool
         description: "Allow a local non-check rollout outside the allowed groups."
-        default: "{{ force_local_rollout | default(false) }}"
+        default: false
       before_rollout_checks_op_token_required:
         type: bool
         description: "Require OP_SERVICE_ACCOUNT_TOKEN to be defined."
