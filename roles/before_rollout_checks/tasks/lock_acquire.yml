@@ -1,9 +1,14 @@
 ---
 # Requires lock_check.yml to have run (sets before_rollout_checks_lock_exists)
+- name: Snapshot whether a new lock is needed
+  ansible.builtin.set_fact:
+    _before_rollout_checks_new_lock_needed: "{{ not before_rollout_checks_lock_exists }}"
+
 - name: Acquire a new lock
-  when: not before_rollout_checks_lock_exists
+  when: _before_rollout_checks_new_lock_needed | bool
   block:
     - name: Build lock content
+      run_once: true
       ansible.builtin.set_fact:
         _before_rollout_checks_lock_content:
           locked_since: "{{ now(utc=true, fmt='%Y-%m-%dT%H:%M:%SZ') }}"
