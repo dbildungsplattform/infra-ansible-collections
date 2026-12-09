@@ -1,5 +1,5 @@
 ---
-- name: Validate that all referenced registries are defined
+- name: Validate that all referenced registries are defined (projects)
   ansible.builtin.assert:
     that:
       - item.1 in gitlab_registries
@@ -9,9 +9,30 @@
   loop_control:
     label: "{{ item.0.key }} -> {{ item.1 }}"
 
+- name: Validate that all referenced registries are defined (groups)
+  ansible.builtin.assert:
+    that:
+      - item.1 in gitlab_registries
+    fail_msg: "Group {{ item.0.key }} references undefined registry '{{ item.1 }}'"
+    quiet: true
+  loop: "{{ gitlab_groups | dict2items | subelements('value.docker_registries', skip_missing=True) }}"
+  loop_control:
+    label: "{{ item.0.key }} -> {{ item.1 }}"
+
 - name: Configure variables per project
+  vars:
+    _gitlab_group: false
   ansible.builtin.include_tasks: project.yml
   loop: "{{ gitlab_projects | dict2items }}"
   loop_control:
     loop_var: gitlab_project
     label: "{{ gitlab_project.key }}"
+
+- name: Configure variables per group
+  vars:
+    _gitlab_group: true
+  ansible.builtin.include_tasks: project.yml
+  loop: "{{ gitlab_groups | dict2items }}"
+  loop_control:
+    loop_var: gitlab_project
+    label: "{{ gitlab_groups.key }}"

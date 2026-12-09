@@ -46,14 +46,24 @@
   when: _gitlab_docker_auths | length > 0
   # no_log: true
 
-- name: Apply variables on {{ gitlab_project.key }}
+- name: Apply variables on project {{ gitlab_project.key }}
   community.general.gitlab_project_variable:
     api_url: "{{ gitlab_api_url }}"
     api_token: "{{ gitlab_api_token }}"
     project: "{{ gitlab_project.key }}"
     purge: "{{ gitlab_purge_variables }}"
     vars: "{{ _gitlab_resolved_vars }}"
-  when: _gitlab_resolved_vars | length > 0 or gitlab_purge_variables
+  when: (not _gitlab_group) and (_gitlab_resolved_vars | length > 0 or gitlab_purge_variables)
+  # no_log: true
+
+- name: Apply variables on group {{ gitlab_project.key }}
+  community.general.gitlab_group_variable:
+    api_url: "{{ gitlab_api_url }}"
+    api_token: "{{ gitlab_api_token }}"
+    group: "{{ gitlab_project.key }}"
+    purge: "{{ gitlab_purge_variables }}"
+    vars: "{{ _gitlab_resolved_vars }}"
+  when: _gitlab_group and (_gitlab_resolved_vars | length > 0 or gitlab_purge_variables)
   # no_log: true
 
 - name: Reset per-project facts
