@@ -24,6 +24,14 @@ Requires: `community.general` collection, the 1Password `op` CLI (signed in), an
           REGION: {value: eu, masked: false}
       group/project-b:
         docker_registries: [ghcr.io]
+    gitlab_groups:
+      group-a:
+        docker_registries: [registry.example.com, ghcr.io]
+        variables:
+          SENTRY_TOKEN: {op_item: Sentry, op_field: token}
+          REGION: {value: eu, masked: false}
+      group-b:
+        docker_registries: [ghcr.io]
   roles:
     - gitlab_ci_variables
 ```
