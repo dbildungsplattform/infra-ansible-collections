@@ -35,4 +35,4 @@
   loop: "{{ gitlab_groups | dict2items }}"
   loop_control:
     loop_var: gitlab_project
-    label: "{{ gitlab_groups.key }}"
+    label: "{{ gitlab_project.key }}"
