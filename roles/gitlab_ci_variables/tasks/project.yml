@@ -1,0 +1,73 @@
+---
+- name: Initialize per-project facts
+  ansible.builtin.set_fact:
+    _gitlab_docker_auths: {}
+    _gitlab_resolved_vars: []
+
+- name: Build docker auths for {{ gitlab_project.key }}
+  ansible.builtin.set_fact:
+    _gitlab_docker_auths: >-
+      {{ _gitlab_docker_auths | combine({
+        item: {'auth': token}
+      }) }}
+  vars:
+    cfg: "{{ gitlab_registries[item] }}"
+    token: "{{ cfg.token }}"
+  loop: "{{ gitlab_project.value.docker_registries | default([]) }}"
+  # no_log: true
+
+- name: Resolve extra variables for {{ gitlab_project.key }}
+  ansible.builtin.set_fact:
+    _gitlab_resolved_vars: >-
+      {{ _gitlab_resolved_vars + [{
+        'name': item.name,
+        'value': item.value,
+        'masked': item.masked | default(true),
+        'hidden': item.hidden | default(item.masked | default(true)),
+        'protected': item.protected | default(false),
+        'variable_type': item.variable_type | default('env_var'),
+        'environment_scope': item.environment_scope | default('*')
+      }] }}
+  loop: "{{ gitlab_project.value.variables | default([]) }}"
+  loop_control:
+    label: "{{ item.name }} ({{ item.environment_scope | default('*') }})"
+  # no_log: true
+
+- name: Add docker auth variable
+  ansible.builtin.set_fact:
+    _gitlab_resolved_vars: >-
+      {{ _gitlab_resolved_vars + [{
+        'name': gitlab_docker_auth_variable,
+        'value': {'auths': _gitlab_docker_auths} | to_json,
+        'masked': false,
+        'protected': gitlab_docker_auth_protected,
+        'variable_type': 'env_var',
+        'environment_scope': gitlab_docker_auth_environment_scope
+      }] }}
+  when: _gitlab_docker_auths | length > 0
+  # no_log: true
+
+- name: Apply variables on project {{ gitlab_project.key }}
+  community.general.gitlab_project_variable:
+    api_url: "{{ gitlab_api_url }}"
+    api_token: "{{ gitlab_api_token }}"
+    project: "{{ gitlab_project.key }}"
+    purge: "{{ gitlab_purge_variables }}"
+    variables: "{{ _gitlab_resolved_vars }}"
+  when: (not _gitlab_group) and (_gitlab_resolved_vars | length > 0 or gitlab_purge_variables)
+  # no_log: true
+
+- name: Apply variables on group {{ gitlab_project.key }}
+  community.general.gitlab_group_variable:
+    api_url: "{{ gitlab_api_url }}"
+    api_token: "{{ gitlab_api_token }}"
+    group: "{{ gitlab_project.key }}"
+    purge: "{{ gitlab_purge_variables }}"
+    variables: "{{ _gitlab_resolved_vars }}"
+  when: _gitlab_group and (_gitlab_resolved_vars | length > 0 or gitlab_purge_variables)
+  # no_log: true
+
+- name: Reset per-project facts
+  ansible.builtin.set_fact:
+    _gitlab_docker_auths: {}
+    _gitlab_resolved_vars: []
