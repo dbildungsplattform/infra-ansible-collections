@@ -23,6 +23,7 @@
         'name': item.name,
         'value': item.value,
         'masked': item.masked | default(true),
+        'hidden': item.hidden | default(item.masked | default(true)),
         'protected': item.protected | default(false),
         'variable_type': item.variable_type | default('env_var'),
         'environment_scope': item.environment_scope | default('*')
