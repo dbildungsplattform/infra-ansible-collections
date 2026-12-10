@@ -1,8 +1,8 @@
 # gitlab_ci_variables
 
-Sets GitLab project CI variables from 1Password, including a multi-registry `DOCKER_AUTH_CONFIG`.
+Fills GitLab project CI variables with secrets from 1Password, including a multi-registry `DOCKER_AUTH_CONFIG`.
 
-Requires: `community.general` collection, the 1Password `op` CLI (signed in), and a GitLab API token.
+Requires: `community.general` collection, the 1Password `op` CLI (signed in), and a GitLab API token with write access.
 
 ## Example
 
@@ -36,7 +36,7 @@ Requires: `community.general` collection, the 1Password `op` CLI (signed in), an
     - gitlab_ci_variables
 ```
 
-Each project gets `DOCKER_AUTH_CONFIG` = `{"auths": {"<registry>": {"auth": base64(user:token)}}}`
+To each listed GitLab project, the environment variable is set as: `DOCKER_AUTH_CONFIG` = `{"auths": {"<registry>": {"auth": base64(user:token)}}}`
 containing only its listed registries. Referencing an undefined registry fails the play.
 
 Extra variables default to `masked: true`, `protected: false`, `env_var`, scope `*`.
