@@ -3,7 +3,7 @@
 # and stores its token in 1Password.
 
 
-- name: Sync GitLab agents to 1Password
+- name: Rotate GitLab Agent Tokens
   hosts: "instances"
   gather_facts: false
   vars:
@@ -14,7 +14,7 @@
         file: "/localhome/ansible_vault_secrets.yml"
       when: "'/localhome/ansible_vault_secrets.yml' is file"
   tasks:
-    - name: Run PostgreSQL backup
+    - name: Configure GitLab Agents on GitLab
       ansible.builtin.include_role:
         name: gitlab_agent
         tasks_from: configure_gitlab.yml
