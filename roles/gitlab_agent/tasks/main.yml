@@ -2,6 +2,10 @@
 - name: "Import asserts"
   ansible.builtin.import_tasks: "assert.yml"
 
+- name: "Configure gitlab"
+  ansible.builtin.import_tasks: "configure_gitlab.yml"
+  when: gitlab_agent_configure_gitlab
+
 - name: "Add gitlab chart repo"
   kubernetes.core.helm_repository:
     name: "{{ gitlab_agent_chart_repo_name }}"
@@ -32,7 +36,3 @@
   loop_control:
     label: "{{ item.namespace }}/{{ item.release_name }}"
   loop: "{{ _gitlab_agent_instances_with_defaults }}"
-
-- name: "Import asserts"
-  ansible.builtin.import_tasks: "configure_gitlab.yml"
-  when: gitlab_agent_configure_gitlab
