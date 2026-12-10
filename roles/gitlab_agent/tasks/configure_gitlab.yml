@@ -1,5 +1,5 @@
 ---
-- name: Create agent {{ _agent_name }} (400 means it already exists)
+- name: Create agent {{ _agent_name }}
   ansible.builtin.uri:
     url: "{{ _gitlab_api }}/cluster_agents"
     method: POST
@@ -8,6 +8,7 @@
     body_format: json
     body:
       name: "{{ _agent_name }}"
+    # 400 means it already exists
     status_code: [201, 400]
     return_content: true
   register: _created_agent
