@@ -44,25 +44,21 @@ argument_specs:
         type: str
         description: "Identity written to / compared with the lock (default: awx_user_email, OP_EMAIL or $USER)."
         default: ""
-      before_rollout_checks_terraform_file:
-        type: path
-        description: "Terraform file with the s3 backend block (default: playbook_dir/../terraform/resource-pools/<resource_pool>/terraform.tf)."
-        default: ""
       before_rollout_checks_s3_endpoint_url:
         type: str
-        description: "S3 endpoint for the lock (default: parsed from the terraform file)."
+        description: "S3 endpoint for the lock. Must be explicitly configured when locking is enabled."
         default: ""
       before_rollout_checks_s3_bucket:
         type: str
-        description: "S3 bucket for the lock (default: parsed from the terraform file)."
+        description: "S3 bucket for the lock. Must be explicitly configured when locking is enabled."
         default: ""
       before_rollout_checks_s3_access_key:
         type: str
-        description: "S3 access key (default: aws_access_key_id)."
+        description: "S3 access key. Must be explicitly configured when locking is enabled."
         default: ""
       before_rollout_checks_s3_secret_key:
         type: str
-        description: "S3 secret key (default: aws_secret_access_key)."
+        description: "S3 secret key. Must be explicitly configured when locking is enabled."
         default: ""
       before_rollout_checks_lock_acquire:
         type: bool
