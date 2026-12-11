@@ -17,11 +17,11 @@
 - name: Ansible Kubernetes role
   throttle: 1
   vars:
-    proxy_user: "{{ generate_kubeconfigs_proxy_user_awx }}"
-    proxy_domain: "{{ generate_kubeconfigs_proxy_domain }}"
-    proxy_port: "{{ generate_kubeconfigs_proxy_port }}"
-    ignore_proxy: "{{ generate_kubeconfigs_ignore_proxy }}"
-    proxy_pass: "{{ generate_kubeconfigs_proxy_pass }}"
+    get_ionos_kubeconfig_proxy_user: "{{ generate_kubeconfigs_proxy_user_awx }}"
+    get_ionos_kubeconfig_proxy_domain: "{{ generate_kubeconfigs_proxy_domain }}"
+    get_ionos_kubeconfig_proxy_port: "{{ generate_kubeconfigs_proxy_port }}"
+    get_ionos_kubeconfig_ignore_proxy: "{{ generate_kubeconfigs_ignore_proxy }}"
+    get_ionos_kubeconfig_proxy_pass: "{{ generate_kubeconfigs_proxy_pass }}"
   ansible.builtin.import_role:
     name: dbildungscloud.infra.get_ionos_kubeconfig
   when: awx_job_id is defined
