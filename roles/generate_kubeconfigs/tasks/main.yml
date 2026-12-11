@@ -65,6 +65,37 @@
   loop_control:
     label: "{{ item.0.kind }} {{ item.0.metadata.name }} ({{ item.0.metadata.namespace | default('') }})"
 
+- name: Determine obsolete resources for present users
+  ansible.builtin.include_tasks: reconcile-resources.yml
+
+- name: Remove obsolete user token secrets
+  kubernetes.core.k8s:
+    state: absent
+    api_version: v1
+    kind: Secret
+    name: "{{ item.metadata.name }}-token"
+    namespace: "{{ item.metadata.namespace }}"
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+    wait: true
+  loop: "{{ _generate_kubeconfigs_obsolete_resources }}"
+  loop_control:
+    label: "{{ item.kind }} {{ item.metadata.name }} ({{ item.metadata.namespace | default('') }})"
+  when: item.kind == 'ServiceAccount'
+
+- name: Remove obsolete user resources
+  kubernetes.core.k8s:
+    state: absent
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+    definition: "{{ item }}"
+    wait: true
+  loop: "{{ _generate_kubeconfigs_obsolete_resources }}"
+  loop_control:
+    label: "{{ item.kind }} {{ item.metadata.name }} ({{ item.metadata.namespace | default('') }})"
+
 - name: Remove kubeconfigs of absent_users from 1Password
   # noqa: run-once[task]
   run_once: true

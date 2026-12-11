@@ -5,6 +5,8 @@ Creates ServiceAccounts, (Cluster)RoleBindings and token based kubeconfigs for u
 On AWX the admin kubeconfig is fetched first via `get_ionos_kubeconfig`.
 Regenerating a user's token recreates the ServiceAccount and deletes its token Secret, invalidating previously issued
 ServiceAccount tokens. Other workloads using that ServiceAccount will also be affected.
+For present users, resources with the user's service account name are reconciled on every targeted cluster:
+obsolete bindings, ServiceAccounts and their token Secrets are removed. Do not reuse these names for unrelated resources.
 
 ## Variables
 
