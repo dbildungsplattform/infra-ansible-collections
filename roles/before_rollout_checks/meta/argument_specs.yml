@@ -42,8 +42,7 @@ argument_specs:
         default: "main"
       before_rollout_checks_user:
         type: str
-        description: "Identity written to / compared with the lock (default: awx_user_email, OP_EMAIL or $USER)."
-        default: ""
+        description: "Identity written to / compared with the lock. Must be explicitly configured when locking is enabled."
       before_rollout_checks_s3_endpoint_url:
         type: str
         description: "S3 endpoint for the lock. Must be explicitly configured when locking is enabled."

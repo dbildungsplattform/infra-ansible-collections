@@ -14,9 +14,6 @@ before_rollout_checks_remote_branch: main
 before_rollout_checks_repo_url: ""
 before_rollout_checks_repo_auth_url: "https://{{ before_rollout_checks_git_user }}:{{ before_rollout_checks_git_token }}@{{ before_rollout_checks_repo_url }}"
 
-# Identity written to / compared with the lock
-before_rollout_checks_user: ""
-
 # S3 lock location; map these to your project's variables
 before_rollout_checks_s3_endpoint_url: ""
 before_rollout_checks_s3_bucket: ""

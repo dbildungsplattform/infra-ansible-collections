@@ -46,7 +46,7 @@ An object in an S3 bucket (`before_rollout_checks_lock_object`, default `.lock.j
 - **Acquire:** `before_rollout_checks_lock_acquire: true` writes the lock if none exists (`overwrite: never`) and verifies it afterwards.
 - **Release:** the owner can release. A forced release (`before_rollout_checks_lock_force: true`) works regardless of the owner and logs who forced it.
 
-The lock owner is `before_rollout_checks_user`: `awx_user_email` on AWX, otherwise `op_credentials.OP_EMAIL`, otherwise `$USER`. Locks set locally and on AWX only match if these resolve to the same value, so override the variable to use one identifier everywhere.
+Set `before_rollout_checks_user` explicitly to the lock owner's identity. Use the same identifier locally and on AWX so locks match.
 
 ## Variables
 
@@ -63,7 +63,7 @@ All variables are prefixed with `before_rollout_checks_`.
 | `remote_name` | `origin` | Git remote (local runs) |
 | `remote_branch` | `main` | Branch to compare against |
 | `repo_url` | `""` | Clone URL, **required on AWX** |
-| `user` | see above | Identity stored in and compared with the lock |
+| `user` | required when locking | Identity stored in and compared with the lock |
 | `s3_endpoint_url` | `dbcmetrics_ionos_tf_state_s3_bucket_url` | S3 endpoint |
 | `s3_bucket` | `dbcmetrics_ionos_tf_state_s3_bucket_name` | Bucket |
 | `s3_access_key` | `aws_access_key_id` | Access key |
@@ -121,6 +121,7 @@ Booleans may be real booleans or strings such as `true`/`false`/`yes`/`no` (as p
         before_rollout_checks_local_allowed_groups: [project_dev]
         before_rollout_checks_repo_url: "{{ project_repo_url }}"
         before_rollout_checks_lock_enabled: true
+        before_rollout_checks_user: "user@example.com"
         before_rollout_checks_s3_endpoint_url: "{{ myproject_s3_url }}"
         before_rollout_checks_s3_bucket: "{{ myproject_s3_bucket }}"
         before_rollout_checks_s3_access_key: "{{ myproject_s3_access_key }}"
@@ -151,6 +152,7 @@ Booleans may be real booleans or strings such as `true`/`false`/`yes`/`no` (as p
         before_rollout_checks_scope_enabled: false
         before_rollout_checks_stale_enabled: false
         before_rollout_checks_lock_enabled: true
+        before_rollout_checks_user: "user@example.com"
         before_rollout_checks_lock_acquire: true
         before_rollout_checks_lock_comment: "Database migration"
 
@@ -161,6 +163,8 @@ Booleans may be real booleans or strings such as `true`/`false`/`yes`/`no` (as p
     - ansible.builtin.include_role:
         name: before_rollout_checks
         tasks_from: lock_release
+    vars:
+      before_rollout_checks_user: "user@example.com"
 ```
 Force release from the command line: `-e before_rollout_checks_lock_force=true`. On AWX, add a boolean survey question with that variable name to the unlock job template.
 
@@ -175,7 +179,7 @@ for example `ansible-playbook dbildungscloud.infra.lock`. The role is then refer
 ### Prerequisites
 - The S3 variables resolve to non-empty values: `before_rollout_checks_s3_endpoint_url`, `_s3_bucket`, `_s3_access_key` and `_s3_secret_key`. By default they come from `dbcmetrics_ionos_tf_state_s3_bucket_url`, `dbcmetrics_ionos_tf_state_s3_bucket_name`, `aws_access_key_id` and `aws_secret_access_key`. Override them for other projects.
 - Local runs load `/localhome/ansible_vault_secrets.yml` if it exists. Add `--ask-vault-pass` or `--vault-password-file` if it is vault-encrypted.
-- Your identity (`before_rollout_checks_user`) must be set. Locally it is `op_credentials.OP_EMAIL` (from the vault secrets), falling back to `$USER`. On AWX it is `awx_user_email`.
+- Set your identity (`before_rollout_checks_user`) explicitly, using the same value locally and on AWX.
 - The `amazon.aws` collection and `boto3` are installed.
 ### Lock
 ```bash

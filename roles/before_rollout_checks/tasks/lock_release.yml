@@ -1,4 +1,13 @@
 ---
+- name: Check that the lock identity is a non-empty string
+  ansible.builtin.assert:
+    that:
+      - before_rollout_checks_user is defined
+      - before_rollout_checks_user is string
+      - before_rollout_checks_user | length > 0
+    fail_msg: "before_rollout_checks_user must be a non-empty string."
+    quiet: true
+
 - name: Read the lock
   ansible.builtin.include_tasks: lock_read.yml
 

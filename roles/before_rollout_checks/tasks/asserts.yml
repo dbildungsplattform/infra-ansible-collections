@@ -121,7 +121,7 @@
         - {name: before_rollout_checks_s3_endpoint_url, value: "{{ before_rollout_checks_s3_endpoint_url }}"}
         - {name: before_rollout_checks_s3_bucket, value: "{{ before_rollout_checks_s3_bucket }}"}
         - {name: before_rollout_checks_lock_object, value: "{{ before_rollout_checks_lock_object }}"}
-        - {name: before_rollout_checks_user, value: "{{ before_rollout_checks_user }}"}
+        - {name: before_rollout_checks_user, value: "{{ before_rollout_checks_user | default('') }}"}
       loop_control:
         label: "{{ item.name }}"
 
