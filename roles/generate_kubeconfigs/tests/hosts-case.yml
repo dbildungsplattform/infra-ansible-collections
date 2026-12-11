@@ -1,0 +1,18 @@
+---
+# Runs the validation for a single case and checks that it is accepted or rejected as expected.
+- name: Validate one case
+  vars:
+    generate_kubeconfigs_kubernetes_roles: "{{ case.roles | default([]) }}"
+    generate_kubeconfigs_present_users: "{{ case.users }}"
+  block:
+    - name: Run validation
+      ansible.builtin.include_tasks: ../tasks/validate-permissions.yml
+    - name: Fail if an invalid case passed
+      ansible.builtin.fail:
+        msg: "{{ case.name }} should have been rejected"
+      when: not case.valid
+  rescue:
+    - name: Fail if a valid case was rejected
+      ansible.builtin.fail:
+        msg: "{{ case.name }} should have been accepted: {{ ansible_failed_result.msg | default('') }}"
+      when: case.valid

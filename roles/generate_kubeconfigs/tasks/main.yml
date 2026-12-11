@@ -12,6 +12,10 @@
     quiet: true
   tags: always
 
+- name: Validate permissions
+  ansible.builtin.include_tasks: validate-permissions.yml
+  tags: always
+
 # Gets the admin kubeconfigs from IONOS, only used by AWX
 # In all other cases personalized kubeconfigs should already exist in ~/.kube
 - name: Ansible Kubernetes role
