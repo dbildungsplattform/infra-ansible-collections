@@ -5,11 +5,11 @@
 # See https://docs.ansible.com/ansible/latest/collections/community/general/terraform_module.html
 - name: Execute terraform apply
   environment:
-    IONOS_USERNAME: "{{ ionos_username | default(omit) }}"
-    IONOS_PASSWORD: "{{ ionos_password | default(omit) }}"
-    IONOS_TOKEN: "{{ ionos_token | default(omit) }}"
+    IONOS_TOKEN: "{{ tf_ionos_token | default(omit) }}"
     AWS_ACCESS_KEY_ID: "{{ aws_access_key_id }}"
     AWS_SECRET_ACCESS_KEY: "{{ aws_secret_access_key }}"
+    IONOS_S3_ACCESS_KEY: "{{ aws_access_key_id }}"
+    IONOS_S3_SECRET_KEY: "{{ aws_secret_access_key }}"
     OS_ACCESS_KEY: "{{ os_access_key }}"
     OS_SECRET_KEY: "{{ os_secret_key }}"
     OP_SERVICE_ACCOUNT_TOKEN: "{{ op_credentials.OP_SERVICE_ACCOUNT_TOKEN | default(omit) }}"
