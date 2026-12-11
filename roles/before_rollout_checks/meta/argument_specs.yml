@@ -64,10 +64,6 @@ argument_specs:
         type: str
         description: "S3 secret key (default: aws_secret_access_key)."
         default: ""
-      before_rollout_checks_lock_object:
-        type: str
-        description: "Object name of the lock file."
-        default: ".lock.json"
       before_rollout_checks_lock_acquire:
         type: bool
         description: "Acquire the lock (lock playbook)."
