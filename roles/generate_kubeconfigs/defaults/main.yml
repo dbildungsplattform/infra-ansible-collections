@@ -32,4 +32,4 @@ generate_kubeconfigs_kubeconfigs_vault: ""
 generate_kubeconfigs_infra_vault: ""
 
 # Directory containing the SSH public keys (<user>.pub) used to encrypt personal kubeconfigs
-generate_kubeconfigs_sshkeys_dir: "{{ playbook_dir }}/files/sshkeys"
+generate_kubeconfigs_sshkeys_dir: "{{ inventory_dir }}/files/sshkeys"
