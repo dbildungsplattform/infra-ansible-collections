@@ -2,7 +2,7 @@
 before_rollout_checks_scope_enabled: true
 # Local (non-AWX) non-check runs are only allowed for hosts in one of these groups
 before_rollout_checks_local_allowed_groups: []
-before_rollout_checks_force_local_rollout: false
+before_rollout_checks_force_local_rollout: "{{ force_local_rollout | default(false) }}"
 before_rollout_checks_op_token_required: true
 
 before_rollout_checks_stale_enabled: true
