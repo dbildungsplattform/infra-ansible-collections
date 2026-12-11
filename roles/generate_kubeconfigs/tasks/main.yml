@@ -76,10 +76,10 @@
   dbildungscloud.onepwd.item:
     state: absent
     service_account_token: "{{ generate_kubeconfigs_op_service_account_token }}"
-    vault: "{{ generate_kubeconfigs_kubeconfigs_vault }}"
-    name: "{{ item }}"
+    vault: "{{ item.1 }}"
+    name: "{{ item.0 }}"
     session_shorthand: ansible-run
-  loop: "{{ generate_kubeconfigs_absent_users | map(attribute='name') | product(_suffixes) | map('join') | list }}"
+  loop: "{{ (generate_kubeconfigs_absent_users | map(attribute='name') | product(_suffixes) | map('join') | list) | product([generate_kubeconfigs_kubeconfigs_vault, generate_kubeconfigs_infra_vault] | reject('equalto', '') | unique | list) | list }}"
 
 - name: Create Kubernetes Cluster Roles
   kubernetes.core.k8s:
