@@ -10,9 +10,12 @@
             - hosts: localhost
               role: reader
               namespace: team
+              namespaces: ["team-*", "shared"]
+              namespace_excludes: ["team-private"]
             - hosts: localhost
               role: reader
               namespace: other
+              namespaces: ["other"]
       - name: bob
         serviceaccount_name: shared
         permissions:
@@ -31,6 +34,18 @@
           kubernetes:
             - hosts: othercluster
               role: reader
+      - name: frank
+        permissions:
+          kubernetes:
+            - hosts: localhost
+              role: reader
+              namespaces: ["project-*"]
+      - name: grace
+        permissions:
+          kubernetes:
+            - hosts: localhost
+              role: reader
+              namespace: service-accounts
     generate_kubeconfigs_user_resources:
       results:
         - resources:
@@ -51,6 +66,7 @@
             - {kind: ClusterRoleBinding, metadata: {name: shared}}
             - {kind: ClusterRoleBinding, metadata: {name: dave}}
             - {kind: ClusterRoleBinding, metadata: {name: eve}}
+            - {kind: ClusterRoleBinding, metadata: {name: frank}}
   tasks:
     - name: Add a second cluster to inventory
       ansible.builtin.add_host:
@@ -62,15 +78,52 @@
     - name: Verify the complete desired permission set is preserved
       ansible.builtin.assert:
         that:
-          - _generate_kubeconfigs_obsolete_resources | length == 8
+          - _generate_kubeconfigs_obsolete_resources | length == 11
           - "{'kind': 'ServiceAccount', 'metadata': {'name': 'alice', 'namespace': 'default'}} in _generate_kubeconfigs_obsolete_resources"
           - "{'kind': 'ServiceAccount', 'metadata': {'name': 'dave', 'namespace': 'default'}} in _generate_kubeconfigs_obsolete_resources"
           - "{'kind': 'RoleBinding', 'metadata': {'name': 'alice', 'namespace': 'old'}} in _generate_kubeconfigs_obsolete_resources"
+          - "{'kind': 'RoleBinding', 'metadata': {'name': 'alice', 'namespace': 'team'}} in _generate_kubeconfigs_obsolete_resources"
+          - "{'kind': 'RoleBinding', 'metadata': {'name': 'alice', 'namespace': 'other'}} in _generate_kubeconfigs_obsolete_resources"
           - "{'kind': 'RoleBinding', 'metadata': {'name': 'shared', 'namespace': 'old'}} in _generate_kubeconfigs_obsolete_resources"
           - "{'kind': 'ClusterRoleBinding', 'metadata': {'name': 'alice'}} in _generate_kubeconfigs_obsolete_resources"
           - "{'kind': 'ClusterRoleBinding', 'metadata': {'name': 'dave'}} in _generate_kubeconfigs_obsolete_resources"
           - "{'kind': 'ServiceAccount', 'metadata': {'name': 'eve', 'namespace': 'default'}} in _generate_kubeconfigs_obsolete_resources"
           - "{'kind': 'ClusterRoleBinding', 'metadata': {'name': 'eve'}} in _generate_kubeconfigs_obsolete_resources"
+          - "{'kind': 'ClusterRoleBinding', 'metadata': {'name': 'frank'}} in _generate_kubeconfigs_obsolete_resources"
+          - "['ServiceAccount', 'frank', 'default'] in _generate_kubeconfigs_desired_resources"
+          - "['ClusterRoleBinding', 'frank', ''] not in _generate_kubeconfigs_desired_resources"
+          - "['ServiceAccount', 'grace', 'service-accounts'] in _generate_kubeconfigs_desired_resources"
+          - "['ClusterRoleBinding', 'grace', ''] in _generate_kubeconfigs_desired_resources"
+          - _generate_kubeconfigs_desired_policies | length == 3
+
+    - name: Verify namespace policy preserves matching and exclusions
+      vars:
+        item: "{{ _generate_kubeconfigs_desired_policies[0] }}"
+        policy: "{{ lookup('template', '../templates/namespace-access-policy.yml.j2') | from_yaml }}"
+      ansible.builtin.assert:
+        that:
+          - policy.spec.generateExisting
+          - policy.spec.rules[0].match.any[0].resources.names == ['team-*', 'shared']
+          - policy.spec.rules[0].exclude.any[0].resources.names == ['team-private']
+          - policy.spec.rules[0].generate.namespace == ('{' ~ '{request.object.metadata.name}' ~ '}')
+          - policy.spec.rules[0].generate.synchronize
+          - policy.spec.rules[0].generate.data.roleRef.name == 'reader'
+          - policy.spec.rules[0].generate.data.subjects[0].namespace == 'team'
+          - policy.spec.rules[0].generate.data.subjects[0].name == 'alice'
+
+    - name: Verify default service account namespace and optional exclusions
+      vars:
+        item: "{{ _generate_kubeconfigs_desired_policies[2] }}"
+        policy: "{{ lookup('template', '../templates/namespace-access-policy.yml.j2') | from_yaml }}"
+      ansible.builtin.assert:
+        that:
+          - policy.spec.rules[0].match.any[0].resources.names == ['project-*']
+          - policy.spec.rules[0].exclude is not defined
+          - policy.spec.rules[0].generate.data.subjects[0].namespace == 'default'
+
+    - name: Save desired policies for idempotence check
+      ansible.builtin.set_fact:
+        expected_policies: "{{ _generate_kubeconfigs_desired_policies }}"
 
     - name: Recalculate after obsolete resources have been removed
       ansible.builtin.include_tasks: ../tasks/reconcile-resources.yml
@@ -79,10 +132,10 @@
           results:
             - resources:
                 - {kind: ServiceAccount, metadata: {name: alice, namespace: team}}
-                - {kind: RoleBinding, metadata: {name: alice, namespace: team}}
                 - {kind: ClusterRoleBinding, metadata: {name: shared}}
 
     - name: Verify reconciliation is idempotent
       ansible.builtin.assert:
         that:
           - _generate_kubeconfigs_obsolete_resources | length == 0
+          - _generate_kubeconfigs_desired_policies == expected_policies

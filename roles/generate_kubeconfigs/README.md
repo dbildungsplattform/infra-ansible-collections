@@ -7,6 +7,9 @@ Regenerating a user's token recreates the ServiceAccount and deletes its token S
 ServiceAccount tokens. Other workloads using that ServiceAccount will also be affected.
 For present users, resources with the user's service account name are reconciled on every targeted cluster:
 obsolete bindings, ServiceAccounts and their token Secrets are removed. Do not reuse these names for unrelated resources.
+Permissions with a non-empty `namespaces` list use Kyverno policies to generate RoleBindings, including for future
+matching namespaces; `namespace_excludes` excludes matches. The optional `namespace` selects the ServiceAccount's
+namespace, not the permission scope. Kyverno must be installed when namespace-scoped permissions are used.
 
 ## Variables
 

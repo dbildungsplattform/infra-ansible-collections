@@ -51,6 +51,17 @@
     - RoleBinding
     - ClusterRoleBinding
 
+- name: Get managed namespace access policies
+  kubernetes.core.k8s_info:
+    api_version: kyverno.io/v1
+    kind: ClusterPolicy
+    label_selectors:
+      - app.kubernetes.io/managed-by=generate-kubeconfigs
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+  register: _generate_kubeconfigs_policies
+
 - name: Remove them for absent_users
   vars:
     _merged_resources: "{{ generate_kubeconfigs_user_resources.results | map(attribute='resources') | flatten }}"
@@ -67,6 +78,20 @@
 
 - name: Determine obsolete resources for present users
   ansible.builtin.include_tasks: reconcile-resources.yml
+
+- name: Remove obsolete namespace access policies
+  kubernetes.core.k8s:
+    state: absent
+    api_version: kyverno.io/v1
+    kind: ClusterPolicy
+    name: "{{ item.metadata.name }}"
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+  loop: "{{ _generate_kubeconfigs_policies.resources | default([]) }}"
+  when: item.metadata.name not in (_generate_kubeconfigs_desired_policies | map(attribute='name') | list)
+  loop_control:
+    label: "{{ item.metadata.name }}"
 
 - name: Remove obsolete user token secrets
   kubernetes.core.k8s:
@@ -95,6 +120,23 @@
   loop: "{{ _generate_kubeconfigs_obsolete_resources }}"
   loop_control:
     label: "{{ item.kind }} {{ item.metadata.name }} ({{ item.metadata.namespace | default('') }})"
+
+- name: Require Kyverno for namespace-scoped permissions
+  ansible.builtin.assert:
+    that:
+      - _generate_kubeconfigs_policies.api_found or _generate_kubeconfigs_desired_policies | length == 0
+    fail_msg: Kyverno is required for namespace-scoped Kubernetes permissions.
+
+- name: Create namespace access policies
+  kubernetes.core.k8s:
+    state: present
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+    definition: "{{ lookup('template', 'namespace-access-policy.yml.j2') }}"
+  loop: "{{ _generate_kubeconfigs_desired_policies }}"
+  loop_control:
+    label: "{{ item.name }}"
 
 - name: Remove kubeconfigs of absent_users from 1Password
   # noqa: run-once[task]
@@ -174,7 +216,7 @@
         _create_clusterrole: false
         _clusterrole_name: "{{ item.1.role }}"
         _serviceaccount_name: "{{ item.0.serviceaccount_name | default(item.0.name, true) }}"
-        _serviceaccount_role_binding: "{{ 'RoleBinding' if item.1.namespace is defined else 'ClusterRoleBinding' }}"
+        _serviceaccount_role_binding: "{{ 'None' if item.1.namespaces | default([]) | length > 0 else 'ClusterRoleBinding' }}"
         _serviceaccount_namespace: "{{ item.1.namespace | default('default', true) }}"
         _proxy_user: "{{ item.0.name }}"
         _kubeconfig_destination: "/tmp/generate_kubeconfigs/{{ item.0.name }}/{{ generate_kubeconfigs_cluster_name }}.yaml"

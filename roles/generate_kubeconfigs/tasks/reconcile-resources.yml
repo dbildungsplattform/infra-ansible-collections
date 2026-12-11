@@ -3,17 +3,22 @@
   ansible.builtin.set_fact:
     _generate_kubeconfigs_desired_resources: []
     _generate_kubeconfigs_obsolete_resources: []
+    _generate_kubeconfigs_desired_policies: []
 
 - name: Collect desired user resources for this cluster
   vars:
     _name: "{{ item.0.serviceaccount_name | default(item.0.name, true) }}"
     _namespace: "{{ item.1.namespace | default('default', true) }}"
-    _binding_kind: "{{ 'RoleBinding' if item.1.namespace is defined else 'ClusterRoleBinding' }}"
-    _binding_namespace: "{{ _namespace if item.1.namespace is defined else '' }}"
+    _scoped: "{{ item.1.namespaces | default([]) | length > 0 }}"
   ansible.builtin.set_fact:
     _generate_kubeconfigs_desired_resources: >-
       {{ _generate_kubeconfigs_desired_resources
-         + [['ServiceAccount', _name, _namespace], [_binding_kind, _name, _binding_namespace]] }}
+         + [['ServiceAccount', _name, _namespace]]
+         + ([] if _scoped else [['ClusterRoleBinding', _name, '']]) }}
+    _generate_kubeconfigs_desired_policies: >-
+      {{ _generate_kubeconfigs_desired_policies
+         + ([{'name': 'generate-kubeconfigs-' ~ ([item.0.name, _name, item.1] | to_json | hash('sha256'))[:40],
+              'serviceaccount': _name, 'namespace': _namespace, 'permission': item.1}] if _scoped else []) }}
   loop: "{{ generate_kubeconfigs_present_users | subelements('permissions.kubernetes', skip_missing=True) }}"
   loop_control:
     label: "{{ item.0.name }}-{{ item.1.hosts }}"

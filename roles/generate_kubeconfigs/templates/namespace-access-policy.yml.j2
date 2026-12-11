@@ -1,0 +1,41 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: {{ item.name }}
+  labels:
+    app.kubernetes.io/managed-by: generate-kubeconfigs
+spec:
+  generateExisting: true
+  rules:
+    - name: generate-rolebinding
+      match:
+        any:
+          - resources:
+              kinds:
+                - Namespace
+              names: {{ item.permission.namespaces | to_json }}
+{% if item.permission.namespace_excludes | default([]) %}
+      exclude:
+        any:
+          - resources:
+              kinds:
+                - Namespace
+              names: {{ item.permission.namespace_excludes | to_json }}
+{% endif %}
+      generate:
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: RoleBinding
+        name: {{ item.name }}
+{% raw %}
+        namespace: '{{request.object.metadata.name}}'
+{% endraw %}
+        synchronize: true
+        data:
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: ClusterRole
+            name: {{ item.permission.role | to_json }}
+          subjects:
+            - kind: ServiceAccount
+              name: {{ item.serviceaccount | to_json }}
+              namespace: {{ item.namespace | to_json }}
