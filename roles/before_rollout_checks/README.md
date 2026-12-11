@@ -20,7 +20,7 @@ Checks run in this order: asserts, scope, stale branch, lock.
 ## What the checks do
 
 ### Scope checks
-- **Local guard:** a non-AWX run (`awx_job_id` undefined) without check mode (`-C`) fails unless the host is in a group listed in `before_rollout_checks_local_allowed_groups`. Override in an emergency with `-e "{force_local_rollout: True}"`.
+- **Local guard:** a non-AWX run (`awx_job_id` undefined) without check mode (`-C`) fails unless the host is in a group listed in `before_rollout_checks_local_allowed_groups`. Override in an emergency with `-e "{before_rollout_checks_force_local_rollout: True}"`.
 - **1Password token:** `OP_SERVICE_ACCOUNT_TOKEN` must be a non-empty string (disable with `before_rollout_checks_op_token_required: false`).
 - **Single stage / single project:** all hosts in the play must share the same `stage` and the same `project`.
 
