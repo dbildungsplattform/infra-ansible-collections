@@ -35,14 +35,14 @@
     old_ca: "{{ old_cluster_config.cluster['certificate-authority-data'] | b64decode }}"
     merged_ca: "{{ ( old_ca ~ '\n' ~ lookup('file', 'isrgrootx1.pem') ) | b64encode }}"
     # Build proxy url
-    proxy_url: "https://{{ proxy_user }}:{{ proxy_pass }}@{{ proxy_domain }}:{{ proxy_port }}"
+    proxy_url: "https://{{ get_ionos_kubeconfig_proxy_user }}:{{ get_ionos_kubeconfig_proxy_pass }}@{{ get_ionos_kubeconfig_proxy_domain }}:{{ get_ionos_kubeconfig_proxy_port }}"
     # Add it to the existing cluster configuration
     new_cluster_config: "{{ old_cluster_config | combine({'cluster': {'certificate-authority-data': merged_ca, 'proxy-url': proxy_url}}, recursive=True) }}"
   copy:
     dest: "{{ kubeconfig_path }}"
     # Insert the cluster configuration
     content: "{{ old_kubeconfig | combine({'clusters':[new_cluster_config]}) | to_nice_yaml }}"
-  when: terraform_run is defined and terraform_run.outputs is defined and proxy_domain | length > 0 and not ignore_proxy
+  when: terraform_run is defined and terraform_run.outputs is defined and get_ionos_kubeconfig_proxy_domain | length > 0 and not get_ionos_kubeconfig_ignore_proxy
 
 - name: Change file permissions of k8s config
   ansible.builtin.file:

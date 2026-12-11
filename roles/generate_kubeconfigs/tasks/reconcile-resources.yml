@@ -1,0 +1,39 @@
+---
+- name: Initialize desired and obsolete user resources
+  ansible.builtin.set_fact:
+    _generate_kubeconfigs_desired_resources: []
+    _generate_kubeconfigs_obsolete_resources: []
+    _generate_kubeconfigs_desired_policies: []
+
+- name: Collect desired user resources for this cluster
+  vars:
+    _name: "{{ item.0.serviceaccount_name | default(item.0.name, true) }}"
+    _namespace: "{{ item.1.namespace | default('default', true) }}"
+    _scoped: "{{ item.1.namespaces | default([]) | length > 0 }}"
+  ansible.builtin.set_fact:
+    _generate_kubeconfigs_desired_resources: >-
+      {{ _generate_kubeconfigs_desired_resources
+         + [['ServiceAccount', _name, _namespace]]
+         + ([] if _scoped else [['ClusterRoleBinding', _name, '']]) }}
+    _generate_kubeconfigs_desired_policies: >-
+      {{ _generate_kubeconfigs_desired_policies
+         + ([{'name': 'generate-kubeconfigs-' ~ ([item.0.name, _name, item.1] | to_json | hash('sha256'))[:40],
+              'serviceaccount': _name, 'namespace': _namespace, 'permission': item.1}] if _scoped else []) }}
+  loop: "{{ generate_kubeconfigs_present_users | subelements('permissions.kubernetes', skip_missing=True) }}"
+  loop_control:
+    label: "{{ item.0.name }}-{{ item.1.hosts }}"
+  when: inventory_hostname in (lookup('inventory_hostnames', item.1.hosts) | default('', true)).split(',')
+
+- name: Collect obsolete user resources
+  vars:
+    _merged_resources: "{{ generate_kubeconfigs_user_resources.results | map(attribute='resources') | flatten }}"
+    _resource_key: "{{ [item.0.kind, item.0.metadata.name, item.0.metadata.namespace | default('')] }}"
+  ansible.builtin.set_fact:
+    _generate_kubeconfigs_obsolete_resources: "{{ _generate_kubeconfigs_obsolete_resources + [item.0] }}"
+  loop: "{{ _merged_resources | product(generate_kubeconfigs_present_users) | list }}"
+  loop_control:
+    label: "{{ item.0.kind }} {{ item.0.metadata.name }} ({{ item.0.metadata.namespace | default('') }})"
+  when:
+    - item.0.metadata.name == (item.1.serviceaccount_name | default(item.1.name, true))
+    - _resource_key not in _generate_kubeconfigs_desired_resources
+    - item.0 not in _generate_kubeconfigs_obsolete_resources

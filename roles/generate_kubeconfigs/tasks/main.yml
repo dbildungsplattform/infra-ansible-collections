@@ -1,0 +1,248 @@
+---
+- name: Validate required variables
+  ansible.builtin.assert:
+    that:
+      - generate_kubeconfigs_kubeconfig | length > 0
+      - generate_kubeconfigs_cluster_name | length > 0
+      - generate_kubeconfigs_kubeconfigs_vault | length > 0
+      - generate_kubeconfigs_op_service_account_token | length > 0
+    fail_msg: >-
+      generate_kubeconfigs_kubeconfig, generate_kubeconfigs_cluster_name,
+      generate_kubeconfigs_kubeconfigs_vault and generate_kubeconfigs_op_service_account_token must be set
+    quiet: true
+  tags: always
+
+- name: Validate permissions
+  ansible.builtin.include_tasks: validate-permissions.yml
+  tags: always
+
+# Gets the admin kubeconfigs from IONOS, only used by AWX
+# In all other cases personalized kubeconfigs should already exist in ~/.kube
+- name: Ansible Kubernetes role
+  throttle: 1
+  vars:
+    get_ionos_kubeconfig_proxy_user: "{{ generate_kubeconfigs_proxy_user_awx }}"
+    get_ionos_kubeconfig_proxy_domain: "{{ generate_kubeconfigs_proxy_domain }}"
+    get_ionos_kubeconfig_proxy_port: "{{ generate_kubeconfigs_proxy_port }}"
+    get_ionos_kubeconfig_ignore_proxy: "{{ generate_kubeconfigs_ignore_proxy }}"
+    get_ionos_kubeconfig_proxy_pass: "{{ generate_kubeconfigs_proxy_pass }}"
+  ansible.builtin.import_role:
+    name: dbildungscloud.infra.get_ionos_kubeconfig
+  when: awx_job_id is defined
+  # This must run even in check mode on AWX
+  check_mode: "{{ false if awx_job_id is defined else ansible_check_mode }}"
+
+- name: Create user Kubeconfig folders
+  # noqa: run-once[task]
+  run_once: true
+  ansible.builtin.file:
+    path: "/tmp/generate_kubeconfigs/{{ item.name }}"
+    state: directory
+    mode: "0700"
+  loop: "{{ generate_kubeconfigs_present_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Get all ServiceAccounts and (Cluster)RoleBindings
+  kubernetes.core.k8s_info:
+    kind: "{{ item }}"
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+  register: generate_kubeconfigs_user_resources
+  loop:
+    - ServiceAccount
+    - RoleBinding
+    - ClusterRoleBinding
+
+- name: Get managed namespace access policies
+  kubernetes.core.k8s_info:
+    api_version: kyverno.io/v1
+    kind: ClusterPolicy
+    label_selectors:
+      - app.kubernetes.io/managed-by=generate-kubeconfigs
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+  register: _generate_kubeconfigs_policies
+
+- name: Remove them for absent_users
+  vars:
+    _merged_resources: "{{ generate_kubeconfigs_user_resources.results | map(attribute='resources') | flatten }}"
+  kubernetes.core.k8s:
+    state: absent
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+    definition: "{{ item.0 }}"
+  loop: "{{ _merged_resources | product(generate_kubeconfigs_absent_users) | list }}"
+  when: item.0.metadata.name == (item.1.serviceaccount_name | default(item.1.name, true))
+  loop_control:
+    label: "{{ item.0.kind }} {{ item.0.metadata.name }} ({{ item.0.metadata.namespace | default('') }})"
+
+- name: Determine obsolete resources for present users
+  ansible.builtin.include_tasks: reconcile-resources.yml
+
+- name: Remove obsolete namespace access policies
+  kubernetes.core.k8s:
+    state: absent
+    api_version: kyverno.io/v1
+    kind: ClusterPolicy
+    name: "{{ item.metadata.name }}"
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+  loop: "{{ _generate_kubeconfigs_policies.resources | default([]) }}"
+  when: item.metadata.name not in (_generate_kubeconfigs_desired_policies | map(attribute='name') | list)
+  loop_control:
+    label: "{{ item.metadata.name }}"
+
+- name: Remove obsolete user token secrets
+  kubernetes.core.k8s:
+    state: absent
+    api_version: v1
+    kind: Secret
+    name: "{{ item.metadata.name }}-token"
+    namespace: "{{ item.metadata.namespace }}"
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+    wait: true
+  loop: "{{ _generate_kubeconfigs_obsolete_resources }}"
+  loop_control:
+    label: "{{ item.kind }} {{ item.metadata.name }} ({{ item.metadata.namespace | default('') }})"
+  when: item.kind == 'ServiceAccount'
+
+- name: Remove obsolete user resources
+  kubernetes.core.k8s:
+    state: absent
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+    definition: "{{ item }}"
+    wait: true
+  loop: "{{ _generate_kubeconfigs_obsolete_resources }}"
+  loop_control:
+    label: "{{ item.kind }} {{ item.metadata.name }} ({{ item.metadata.namespace | default('') }})"
+
+- name: Require Kyverno for namespace-scoped permissions
+  ansible.builtin.assert:
+    that:
+      - _generate_kubeconfigs_policies.api_found or _generate_kubeconfigs_desired_policies | length == 0
+    fail_msg: Kyverno is required for namespace-scoped Kubernetes permissions.
+
+- name: Create namespace access policies
+  kubernetes.core.k8s:
+    state: present
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+    definition: "{{ lookup('template', 'namespace-access-policy.yml.j2') }}"
+  loop: "{{ _generate_kubeconfigs_desired_policies }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Remove kubeconfigs of absent_users from 1Password
+  # noqa: run-once[task]
+  run_once: true
+  vars:
+    _suffixes:
+      - "-kubeconfigs"
+      - "-kubeconfigs.sha256"
+      - "-kubeconfigs.pass"
+  dbildungscloud.onepwd.item:
+    state: absent
+    service_account_token: "{{ generate_kubeconfigs_op_service_account_token }}"
+    vault: "{{ item.1 }}"
+    name: "{{ item.0 }}"
+    session_shorthand: ansible-run
+  loop: "{{ (generate_kubeconfigs_absent_users | map(attribute='name') | product(_suffixes) | map('join') | list) | product([generate_kubeconfigs_kubeconfigs_vault, generate_kubeconfigs_infra_vault] | reject('equalto', '') | unique | list) | list }}"
+
+- name: Create Kubernetes Cluster Roles
+  kubernetes.core.k8s:
+    state: present
+    kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+    proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+    definition:
+      kind: ClusterRole
+      apiVersion: rbac.authorization.k8s.io/v1
+      metadata:
+        name: "{{ item.name }}"
+        labels: "{{ item.labels | default(omit) }}"
+      rules: "{{ item.rules }}"
+  loop: "{{ generate_kubeconfigs_kubernetes_roles }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: inventory_hostname in (lookup('inventory_hostnames', item.hosts) | default('', true)).split(',')
+
+- name: Create service accounts and generate kubeconfigs
+  any_errors_fatal: true
+  block:
+    - name: Delete service accounts whose tokens must be regenerated
+      kubernetes.core.k8s:
+        state: absent
+        api_version: v1
+        kind: ServiceAccount
+        name: "{{ item.0.serviceaccount_name | default(item.0.name, true) }}"
+        namespace: "{{ item.1.namespace | default('default', true) }}"
+        kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+        proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+        proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+        wait: true
+      loop: "{{ generate_kubeconfigs_present_users | subelements('permissions.kubernetes', skip_missing=True) }}"
+      loop_control:
+        label: "{{ item.0.name }}-{{ item.1.hosts }}"
+      when:
+        - item.0.name in generate_kubeconfigs_regenerate_users
+        - inventory_hostname in (lookup('inventory_hostnames', item.1.hosts) | default('', true)).split(',')
+
+    - name: Delete old service account token secrets
+      kubernetes.core.k8s:
+        state: absent
+        api_version: v1
+        kind: Secret
+        name: "{{ item.0.serviceaccount_name | default(item.0.name, true) }}-token"
+        namespace: "{{ item.1.namespace | default('default', true) }}"
+        kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
+        proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
+        proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
+        wait: true
+      loop: "{{ generate_kubeconfigs_present_users | subelements('permissions.kubernetes', skip_missing=True) }}"
+      loop_control:
+        label: "{{ item.0.name }}-{{ item.1.hosts }}"
+      when:
+        - item.0.name in generate_kubeconfigs_regenerate_users
+        - inventory_hostname in (lookup('inventory_hostnames', item.1.hosts) | default('', true)).split(',')
+
+    - name: Create service accounts and generate kubeconfigs
+      vars:
+        _create_clusterrole: false
+        _clusterrole_name: "{{ item.1.role }}"
+        _serviceaccount_name: "{{ item.0.serviceaccount_name | default(item.0.name, true) }}"
+        _serviceaccount_role_binding: "{{ 'None' if item.1.namespaces | default([]) | length > 0 else 'ClusterRoleBinding' }}"
+        _serviceaccount_namespace: "{{ item.1.namespace | default('default', true) }}"
+        _proxy_user: "{{ item.0.name }}"
+        _kubeconfig_destination: "/tmp/generate_kubeconfigs/{{ item.0.name }}/{{ generate_kubeconfigs_cluster_name }}.yaml"
+      ansible.builtin.include_tasks: "serviceaccounts.yml"
+      when: inventory_hostname in (lookup('inventory_hostnames', item.1.hosts) | default('', true)).split(',')
+      loop: "{{ generate_kubeconfigs_present_users | subelements('permissions.kubernetes', skip_missing=True) }}"
+      loop_control:
+        label: "{{ item.0.name }}-{{ item.1.hosts }}-{{ item.1.role }}"
+    - name: Upload Kubeconfig
+      # noqa: run-once[task]
+      run_once: true
+      vars:
+        _user: "{{ item.name }}"
+        _personal: "{{ item.personal }}"
+      ansible.builtin.include_tasks: "upload-kubeconfig.yml"
+      loop: "{{ generate_kubeconfigs_present_users }}"
+      loop_control:
+        label: "{{ item.name }}"
+  always:
+    - name: Cleanup temporary files
+      # noqa: run-once[task]
+      run_once: true
+      ansible.builtin.file:
+        path: "/tmp/generate_kubeconfigs"
+        state: absent
