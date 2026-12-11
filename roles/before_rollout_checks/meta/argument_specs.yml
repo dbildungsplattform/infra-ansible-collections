@@ -1,0 +1,77 @@
+---
+argument_specs:
+  main:
+    short_description: Pre-rollout checks (inputs, scope, stale branch, S3 lock)
+    description:
+      - Validates inputs, checks rollout scope, detects stale branches and optionally checks an S3 rollout lock.
+    # before_rollout_checks_repo_url is deliberately not listed: spec validation templates it
+    # eagerly, which would fail locally when it uses AWX-only variables. tasks/asserts.yml checks it on AWX.
+    options:
+      before_rollout_checks_scope_enabled:
+        type: bool
+        description: "Run the scope checks (local guard, project/stage, token)."
+        default: true
+      before_rollout_checks_local_allowed_groups:
+        type: list
+        elements: str
+        description: "Groups in which local non-check runs are allowed. Set per project."
+        default: []
+      before_rollout_checks_force_local_rollout:
+        type: bool
+        description: "Allow a local non-check rollout outside the allowed groups."
+        default: false
+      before_rollout_checks_op_token_required:
+        type: bool
+        description: "Require OP_SERVICE_ACCOUNT_TOKEN to be defined."
+        default: true
+      before_rollout_checks_stale_enabled:
+        type: bool
+        description: "Fail when the rolled-out branch is behind the remote main branch."
+        default: true
+      before_rollout_checks_lock_enabled:
+        type: bool
+        description: "Fail when the rollout lock exists and is held by someone else."
+        default: false
+      before_rollout_checks_remote_name:
+        type: str
+        description: "Git remote name (local runs)."
+        default: "origin"
+      before_rollout_checks_remote_branch:
+        type: str
+        description: "Branch the rollout branch must not be behind."
+        default: "main"
+      before_rollout_checks_user:
+        type: str
+        description: "Identity written to / compared with the lock. Must be explicitly configured when locking is enabled."
+      before_rollout_checks_s3_endpoint_url:
+        type: str
+        description: "S3 endpoint for the lock. Must be explicitly configured when locking is enabled."
+        default: ""
+      before_rollout_checks_s3_bucket:
+        type: str
+        description: "S3 bucket for the lock. Must be explicitly configured when locking is enabled."
+        default: ""
+      before_rollout_checks_s3_access_key:
+        type: str
+        description: "S3 access key. Must be explicitly configured when locking is enabled."
+        default: ""
+      before_rollout_checks_s3_secret_key:
+        type: str
+        description: "S3 secret key. Must be explicitly configured when locking is enabled."
+        default: ""
+      before_rollout_checks_lock_acquire:
+        type: bool
+        description: "Acquire the lock (lock playbook)."
+        default: false
+      before_rollout_checks_lock_approx_until:
+        type: str
+        description: "Approximate end of the lock, free text."
+        default: ""
+      before_rollout_checks_lock_comment:
+        type: str
+        description: "Reason for the lock."
+        default: ""
+      before_rollout_checks_lock_force:
+        type: bool
+        description: "Release the lock regardless of its owner."
+        default: false
