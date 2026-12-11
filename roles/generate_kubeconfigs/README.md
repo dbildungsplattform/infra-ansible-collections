@@ -6,8 +6,8 @@ On AWX the admin kubeconfig is fetched first via `get_ionos_kubeconfig`.
 
 ## Variables
 
-See `defaults/main.yml` and `meta/argument_specs.yml`. Defaults fall back to the equivalent inventory variables
-(`kubeconfig`, `present_users`, `cluster_name`, `proxy_vault`, `kubeconfigs_vault`, `op_credentials`, ...), so existing inventories work unchanged.
+See `defaults/main.yml` and `meta/argument_specs.yml` for role inputs. Existing inventory variables such as
+`kubeconfig`, `present_users` and `cluster_name` must be explicitly mapped to their `generate_kubeconfigs_*` counterparts.
 
 | Variable | Required | Description |
 |---|---|---|
