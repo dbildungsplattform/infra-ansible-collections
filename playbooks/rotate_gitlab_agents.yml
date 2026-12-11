@@ -1,0 +1,20 @@
+---
+# Ensures a GitLab agent for Kubernetes exists for each application, rotates,
+# and stores its token in 1Password.
+
+
+- name: Rotate GitLab Agent Tokens
+  hosts: "instances"
+  gather_facts: false
+  vars:
+    gitlab_agent_rotate_tokens: true
+  pre_tasks:
+    - name: Load vault secrets in case of local rollout
+      ansible.builtin.include_vars:
+        file: "/localhome/ansible_vault_secrets.yml"
+      when: "'/localhome/ansible_vault_secrets.yml' is file"
+  tasks:
+    - name: Configure GitLab Agents on GitLab
+      ansible.builtin.include_role:
+        name: gitlab_agent
+        tasks_from: configure_gitlab.yml
