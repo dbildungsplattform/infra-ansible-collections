@@ -64,11 +64,11 @@ All variables are prefixed with `before_rollout_checks_`.
 | `remote_branch` | `main` | Branch to compare against |
 | `repo_url` | `""` | Clone URL, **required on AWX** |
 | `user` | required when locking | Identity stored in and compared with the lock |
-| `s3_endpoint_url` | `dbcmetrics_ionos_tf_state_s3_bucket_url` | S3 endpoint |
-| `s3_bucket` | `dbcmetrics_ionos_tf_state_s3_bucket_name` | Bucket |
-| `s3_access_key` | `aws_access_key_id` | Access key |
-| `s3_secret_key` | `aws_secret_access_key` | Secret key |
-| `lock_object` | `.lock.json` | Object key of the lock |
+| `s3_endpoint_url` | `""` | S3 endpoint; must be configured when locking is enabled |
+| `s3_bucket` | `""` | Bucket; must be configured when locking is enabled |
+| `s3_access_key` | `""` | Access key; must be configured when locking is enabled |
+| `s3_secret_key` | `""` | Secret key; must be configured when locking is enabled |
+| `lock_object` | `{{ stage }}.lock.json` | Object key of the lock; requires `stage` unless overridden |
 | `lock_acquire` | `false` | Acquire the lock if none exists |
 | `lock_approx_until` | `""` | Informational expected end of the lock |
 | `lock_comment` | `""` | Informational reason |
