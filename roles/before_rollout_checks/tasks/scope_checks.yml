@@ -6,7 +6,7 @@
     fail_msg: >
       Local rollouts to non dev instances that are not in check mode are not allowed.
       Use check mode or when in emergency, force the rollout by adding
-      -e "{force_local_rollout: True}".
+      -e "{before_rollout_checks_force_local_rollout: True}".
   when:
     - awx_job_id is not defined
     - group_names | intersect(before_rollout_checks_local_allowed_groups) | length == 0
