@@ -66,7 +66,7 @@
     proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
   register: _generate_kubeconfigs_policies
 
-- name: Remove them for absent_users
+- name: Remove ServiceAccounts and (Cluster)RoleBindings for absent_users
   vars:
     _merged_resources: "{{ generate_kubeconfigs_user_resources.results | map(attribute='resources') | flatten }}"
   kubernetes.core.k8s:
