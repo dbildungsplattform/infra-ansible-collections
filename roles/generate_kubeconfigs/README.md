@@ -2,7 +2,7 @@
 
 Creates ServiceAccounts, (Cluster)RoleBindings and token based kubeconfigs for users and uploads them to 1Password
 (personal kubeconfigs are encrypted with age using the user's SSH public key). Resources and 1Password items of absent users are removed.
-On AWX the admin kubeconfig is fetched first via `get_ionos_kubeconfig`.
+On AWX the admin kubeconfig is fetched first via the Ansible role `get_ionos_kubeconfig`.
 Regenerating a user's token recreates the ServiceAccount and deletes its token Secret, invalidating previously issued
 ServiceAccount tokens. Other workloads using that ServiceAccount will also be affected.
 For present users, resources with the user's service account name are reconciled on every targeted cluster:
