@@ -17,8 +17,8 @@
   tags: always
 
 # Gets the admin kubeconfigs from IONOS, only used by AWX
-# In all other cases personalized kubeconfigs should already exist in ~/.kube
-- name: Ansible Kubernetes role
+# In cases of local deployments, personalized kubeconfigs should already exist in ~/.kube
+- name: "Get administrative Kubeconfig on AWX"
   throttle: 1
   vars:
     get_ionos_kubeconfig_proxy_user: "{{ generate_kubeconfigs_proxy_user_awx }}"
