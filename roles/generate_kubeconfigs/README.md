@@ -1,7 +1,7 @@
 # generate_kubeconfigs
 
 Creates ServiceAccounts, (Cluster)RoleBindings and token based kubeconfigs for users and uploads them to 1Password
-(personal kubeconfigs are encrypted with the user's SSH public key). Resources and 1Password items of absent users are removed.
+(personal kubeconfigs are encrypted with age using the user's SSH public key). Resources and 1Password items of absent users are removed.
 On AWX the admin kubeconfig is fetched first via `get_ionos_kubeconfig`.
 Regenerating a user's token recreates the ServiceAccount and deletes its token Secret, invalidating previously issued
 ServiceAccount tokens. Other workloads using that ServiceAccount will also be affected.
@@ -46,3 +46,7 @@ See `defaults/main.yml` and `meta/argument_specs.yml` for role inputs. Existing 
 ```
 
 Requires the collections `kubernetes.core`, `community.general` and `dbildungscloud.onepwd`.
+Personal uploads also require `age` and an `ssh-ed25519` or `ssh-rsa` public key. Decrypt the downloaded
+`<user>-kubeconfigs` document with `age -d -i /path/to/ssh_private_key -o kubeconfigs.zip <downloaded-file>`.
+Existing OpenSSL-encrypted uploads are replaced on the next run; their old `<user>-kubeconfigs.pass` documents are no
+longer needed.

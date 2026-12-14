@@ -95,6 +95,7 @@
           - "['ServiceAccount', 'grace', 'service-accounts'] in _generate_kubeconfigs_desired_resources"
           - "['ClusterRoleBinding', 'grace', ''] in _generate_kubeconfigs_desired_resources"
           - _generate_kubeconfigs_desired_policies | length == 3
+          - _generate_kubeconfigs_desired_policies | map(attribute='name') | map('length') | max <= 63
 
     - name: Verify namespace policy preserves matching and exclusions
       vars:
@@ -102,7 +103,8 @@
         policy: "{{ lookup('template', '../templates/namespace-access-policy.yml.j2') | from_yaml }}"
       ansible.builtin.assert:
         that:
-          - policy.spec.generateExisting
+          - policy.spec.generateExisting is not defined
+          - policy.spec.rules[0].generate.generateExisting
           - policy.spec.rules[0].match.any[0].resources.names == ['team-*', 'shared']
           - policy.spec.rules[0].exclude.any[0].resources.names == ['team-private']
           - policy.spec.rules[0].generate.namespace == ('{' ~ '{request.object.metadata.name}' ~ '}')
