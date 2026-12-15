@@ -20,16 +20,24 @@ Requires: `community.general` collection, the 1Password `op` CLI (signed in), an
       group/project-a:
         docker_registries: [registry.example.com, ghcr.io]
         variables:
-          SENTRY_TOKEN: {op_item: Sentry, op_field: token}
-          REGION: {value: eu, masked: false}
+          - name: SENTRY_TOKEN
+            value: "{{ lookup('community.general.onepassword', 'Sentry', field='token') }}"
+          - name: REGION
+            value: eu
+            masked: false
+            hidden: false
       group/project-b:
         docker_registries: [ghcr.io]
     gitlab_groups:
       group-a:
         docker_registries: [registry.example.com, ghcr.io]
         variables:
-          SENTRY_TOKEN: {op_item: Sentry, op_field: token}
-          REGION: {value: eu, masked: false, hidden: false}
+          - name: SENTRY_TOKEN
+            value: "{{ lookup('community.general.onepassword', 'Sentry', field='token') }}"
+          - name: REGION
+            value: eu
+            masked: false
+            hidden: false
       group-b:
         docker_registries: [ghcr.io]
   roles:
@@ -40,6 +48,7 @@ Each project gets `DOCKER_AUTH_CONFIG` = `{"auths": {"<registry>": {"auth": "<pr
 Each registry's `token` must already be `base64(username:password)`; the role copies it verbatim rather than encoding a raw registry token.
 Referencing an undefined registry fails the play.
 
+For both projects and groups, `variables` is a list of dictionaries, each requiring `name` and `value`. Values can be literals or explicit 1Password lookups as shown above; the role does not resolve `op_item` or `op_field`.
 Extra variables default to `masked: true`, `hidden: true`, `protected: false`, `variable_type: env_var`, `environment_scope: *`.
 See `defaults/main.yml` for all options (`gitlab_purge_variables`, `gitlab_docker_auth_protected`, ...).
 Note: JSON auth configs cannot be masked by GitLab; secret tasks use `no_log`.
