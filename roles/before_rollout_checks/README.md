@@ -175,7 +175,7 @@ This repository contains ready-made versions: `playbook-lock.yml`, `playbook-unl
 You can run the playbooks directly from this collection by FQCN,
 for example `ansible-playbook dbildungscloud.infra.lock`. The role is then referenced by its FQCN.
 
-`playbook-lock.yml` and `playbook-unlock.yml` run on `localhost` and only talk to S3, so no inventory hosts are needed. They enable the lock themselves, so `before_rollout_checks_lock_enabled` doesn't have to be set.
+`playbooks/lock.yml` and `playbooks/unlock.yml` target the inventory group `stages` and delegate S3 operations to `localhost`. Supply a matching inventory and limit the run to the intended stage, with its project-specific S3 settings. Define `stage` for the default lock key, or explicitly configure `before_rollout_checks_lock_object`. The lock playbook enables lock checks itself; unlock invokes `lock_release` directly.
 ### Prerequisites
 - The S3 variables resolve to non-empty values: `before_rollout_checks_s3_endpoint_url`, `_s3_bucket`, `_s3_access_key` and `_s3_secret_key`. By default they come from `dbcmetrics_ionos_tf_state_s3_bucket_url`, `dbcmetrics_ionos_tf_state_s3_bucket_name`, `aws_access_key_id` and `aws_secret_access_key`. Override them for other projects.
 - Local runs load `/localhome/ansible_vault_secrets.yml` if it exists. Add `--ask-vault-pass` or `--vault-password-file` if it is vault-encrypted.
