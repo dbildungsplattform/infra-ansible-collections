@@ -11,6 +11,15 @@
       when: "'/localhome/ansible_vault_secrets.yml' is file"
       tags: always
   tasks:
+    - name: Run scope checks
+      ansible.builtin.include_role:
+        name: before_rollout_checks
+      vars:
+        before_rollout_checks_stale_enabled: false
+        before_rollout_checks_scope_enabled: true
+        before_rollout_checks_lock_enabled: false
+        before_rollout_checks_lock_acquire: false
+
     - name: Release the lock
       ansible.builtin.include_role:
         name: before_rollout_checks
