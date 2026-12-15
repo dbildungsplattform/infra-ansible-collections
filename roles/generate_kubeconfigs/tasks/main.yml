@@ -16,6 +16,13 @@
   ansible.builtin.include_tasks: validate-permissions.yml
   tags: always
 
+- name: Check if kubeconfig exists
+  ansible.builtin.stat:
+    path: "{{ kubeconfig }}"
+    get_checksum: false
+  register: _kubeconfig_file_stat
+  when: awx_job_id is not defined
+
 # Gets the admin kubeconfigs from IONOS, only used by AWX
 # In cases of local deployments, personalized kubeconfigs should already exist in ~/.kube
 - name: "Get administrative Kubeconfig on AWX"
@@ -28,7 +35,7 @@
     get_ionos_kubeconfig_proxy_pass: "{{ generate_kubeconfigs_proxy_pass }}"
   ansible.builtin.import_role:
     name: dbildungscloud.infra.get_ionos_kubeconfig
-  when: awx_job_id is defined
+  when: awx_job_id is defined or (awx_job_id is not defined and not _kubeconfig_file_stat.stat.exists)
   # This must run even in check mode on AWX
   check_mode: "{{ false if awx_job_id is defined else ansible_check_mode }}"
 
