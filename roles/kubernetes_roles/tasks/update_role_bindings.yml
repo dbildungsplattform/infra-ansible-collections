@@ -25,6 +25,8 @@
     - item.1.namespaces | default([]) | length > 0
 
 - name: Delete surplus Kyverno RoleBinding GeneratingPolicy
+  vars:
+    _scoped_hosts: "{{ permissions[item.0.key].kubernetes | default([]) | selectattr('namespaces', 'defined') | selectattr('namespaces') | selectattr('role', 'equalto', item.1.role) | map(attribute='hosts') | join(':') }}"
   loop: "{{ permissions | dict2items | subelements('value.kubernetes', skip_missing=True) }}"
   kubernetes.core.k8s:
     state: absent
@@ -34,7 +36,7 @@
     kubeconfig: "{{ kubeconfig }}"
     proxy: "{{ proxy_url | default(omit, true) }}"
     proxy_headers: "{{ proxy_headers | default(omit, true) }}"
-  when: inventory_hostname not in (lookup('inventory_hostnames', permissions[item.0.key].kubernetes | default([]) | selectattr("namespaces", "defined") | selectattr("role", "equalto", item.1.role) | map(attribute='hosts') | join(':')) | default('', true)).split(',')
+  when: _scoped_hosts | length == 0 or inventory_hostname not in (lookup('inventory_hostnames', _scoped_hosts) | default('', true)).split(',')
 
 - name: Create ClusterRoleBindings
   loop: "{{ permissions | dict2items | subelements('value.kubernetes', skip_missing=True) }}"
@@ -47,8 +49,13 @@
   when:
     - inventory_hostname in (lookup('inventory_hostnames', item.1.hosts) | default('', true)).split(',')
     - item.1.namespaces | default([]) | length == 0
+    - item.1.namespace is not defined
 
 - name: Delete surplus ClusterRoleBindings
+  vars:
+    _unscoped_permissions: "{{ permissions[item.0.key].kubernetes | default([]) | rejectattr('namespace', 'defined') | list }}"
+    _cluster_permissions: "{{ (_unscoped_permissions | rejectattr('namespaces', 'defined') | list) + (_unscoped_permissions | selectattr('namespaces', 'defined') | rejectattr('namespaces') | list) }}"
+    _cluster_hosts: "{{ _cluster_permissions | selectattr('role', 'equalto', item.1.role) | map(attribute='hosts') | join(':') }}"
   loop: "{{ permissions | dict2items | subelements('value.kubernetes', skip_missing=True) }}"
   kubernetes.core.k8s:
     state: absent
@@ -58,4 +65,4 @@
     kubeconfig: "{{ kubeconfig }}"
     proxy: "{{ proxy_url | default(omit, true) }}"
     proxy_headers: "{{ proxy_headers | default(omit, true) }}"
-  when: inventory_hostname not in (lookup('inventory_hostnames', permissions[item.0.key].kubernetes | default([]) | selectattr("namespaces", "undefined") | selectattr("role", "equalto", item.1.role) | map(attribute='hosts') | join(':')) | default('', true)).split(',')
+  when: _cluster_hosts | length == 0 or inventory_hostname not in (lookup('inventory_hostnames', _cluster_hosts) | default('', true)).split(',')

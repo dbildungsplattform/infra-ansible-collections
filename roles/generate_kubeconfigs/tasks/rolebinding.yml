@@ -12,7 +12,9 @@
       kind: RoleBinding
       apiVersion: rbac.authorization.k8s.io/v1
       metadata:
-        name: "{{ _serviceaccount_name }}"
+        name: "{{ _binding_name }}"
+        labels:
+          generate-kubeconfigs/user: "{{ _binding_user }}"
         namespace: "{{ _rolebinding_namespace }}"
       subjects:
         - kind: ServiceAccount
@@ -36,7 +38,9 @@
       kind: RoleBinding
       apiVersion: rbac.authorization.k8s.io/v1
       metadata:
-        name: "{{ _serviceaccount_name }}"
+        name: "{{ _binding_name }}"
+        labels:
+          generate-kubeconfigs/user: "{{ _binding_user }}"
         namespace: "{{ _rolebinding_namespace }}"
   when: _rolebinding_check is changed or _rolebinding_check is failed
   tags: serviceaccount
@@ -51,7 +55,9 @@
       kind: RoleBinding
       apiVersion: rbac.authorization.k8s.io/v1
       metadata:
-        name: "{{ _serviceaccount_name }}"
+        name: "{{ _binding_name }}"
+        labels:
+          generate-kubeconfigs/user: "{{ _binding_user }}"
         namespace: "{{ _rolebinding_namespace }}"
       subjects:
         - kind: ServiceAccount

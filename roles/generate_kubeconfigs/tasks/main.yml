@@ -83,7 +83,10 @@
     proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
     definition: "{{ item.0 }}"
   loop: "{{ _merged_resources | product(generate_kubeconfigs_absent_users) | list }}"
-  when: item.0.metadata.name == (item.1.serviceaccount_name | default(item.1.name, true))
+  when: >-
+    item.0.metadata.name == (item.1.serviceaccount_name | default(item.1.name, true)) or
+    (item.0.metadata.labels | default({})).get('generate-kubeconfigs/user', '') ==
+    ((item.1.serviceaccount_name | default(item.1.name, true) | hash('sha256'))[:40])
   loop_control:
     label: "{{ item.0.kind }} {{ item.0.metadata.name }} ({{ item.0.metadata.namespace | default('') }})"
 
@@ -192,7 +195,7 @@
         api_version: v1
         kind: ServiceAccount
         name: "{{ item.0.serviceaccount_name | default(item.0.name, true) }}"
-        namespace: "{{ [item.1.namespace | default([], true)] | flatten | first | default('default', true) }}"
+        namespace: "{{ item.0.serviceaccount_namespace | default('default', true) }}"
         kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
         proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
         proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
@@ -210,7 +213,7 @@
         api_version: v1
         kind: Secret
         name: "{{ item.0.serviceaccount_name | default(item.0.name, true) }}-token"
-        namespace: "{{ [item.1.namespace | default([], true)] | flatten | first | default('default', true) }}"
+        namespace: "{{ item.0.serviceaccount_namespace | default('default', true) }}"
         kubeconfig: "{{ generate_kubeconfigs_kubeconfig }}"
         proxy: "{{ generate_kubeconfigs_proxy_url | default(omit, true) }}"
         proxy_headers: "{{ generate_kubeconfigs_proxy_headers | default(omit, true) }}"
@@ -227,11 +230,11 @@
         _create_clusterrole: false
         _clusterrole_name: "{{ item.1.role }}"
         _serviceaccount_name: "{{ item.0.serviceaccount_name | default(item.0.name, true) }}"
-        # namespace can be a string or a list. The ServiceAccount lives in the first namespace
-        # and gets a RoleBinding in every listed namespace. Without namespace a ClusterRoleBinding is used.
         _serviceaccount_namespaces: "{{ [item.1.namespace | default([], true)] | flatten }}"
         _serviceaccount_role_binding: "{{ 'None' if item.1.namespaces | default([]) | length > 0 else ('RoleBinding' if _serviceaccount_namespaces | length > 0 else 'ClusterRoleBinding') }}"
-        _serviceaccount_namespace: "{{ _serviceaccount_namespaces | first | default('default', true) }}"
+        _serviceaccount_namespace: "{{ item.0.serviceaccount_namespace | default('default', true) }}"
+        _binding_name: "{{ 'generate-kubeconfigs-' ~ ([_serviceaccount_name, _clusterrole_name] | to_json | hash('sha256'))[:40] }}"
+        _binding_user: "{{ (_serviceaccount_name | hash('sha256'))[:40] }}"
         _proxy_user: "{{ item.0.name }}"
         _kubeconfig_destination: "/tmp/generate_kubeconfigs/{{ item.0.name }}/{{ generate_kubeconfigs_cluster_name }}.yaml"
       ansible.builtin.include_tasks: "serviceaccounts.yml"

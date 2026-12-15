@@ -13,6 +13,16 @@
   loop_control:
     label: "{{ item.0.name }}"
 
+- name: Validate namespace scopes of Kubernetes permissions
+  ansible.builtin.assert:
+    that:
+      - item.1.namespace is not defined or (item.1.namespace is string and item.1.namespace | trim | length > 0) or (item.1.namespace is sequence and item.1.namespace is not string and item.1.namespace is not mapping and item.1.namespace | length > 0 and item.1.namespace | select('string') | list | length == item.1.namespace | length and item.1.namespace | map('trim') | reject('equalto', '') | list | length == item.1.namespace | length)
+    fail_msg: "User {{ item.0.name }} has an invalid or empty Kubernetes namespace scope"
+    quiet: true
+  loop: "{{ generate_kubeconfigs_present_users | subelements('permissions.kubernetes', skip_missing=True) }}"
+  loop_control:
+    label: "{{ item.0.name }}"
+
 - name: Validate hosts of Kubernetes roles
   ansible.builtin.assert:
     that:
