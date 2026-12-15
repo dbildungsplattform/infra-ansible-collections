@@ -24,6 +24,16 @@
     label: "{{ item.0.name }}-{{ item.1.hosts }}"
   when: inventory_hostname in (lookup('inventory_hostnames', item.1.hosts) | default('', true)).split(',')
 
+- name: Validate namespace access policy name lengths
+  ansible.builtin.assert:
+    that:
+      - item.name | length <= 63
+    fail_msg: "Namespace access policy name exceeds 63 characters: {{ item.name }}"
+    quiet: true
+  loop: "{{ _generate_kubeconfigs_desired_policies }}"
+  loop_control:
+    label: "{{ item.name }}"
+
 - name: Collect obsolete user resources
   vars:
     _merged_resources: "{{ generate_kubeconfigs_user_resources.results | map(attribute='resources') | flatten }}"

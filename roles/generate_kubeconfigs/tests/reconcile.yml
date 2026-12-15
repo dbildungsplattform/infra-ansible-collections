@@ -141,3 +141,27 @@
         that:
           - _generate_kubeconfigs_obsolete_resources | length == 0
           - _generate_kubeconfigs_desired_policies == expected_policies
+
+    - name: Accept a policy name at the length limit
+      ansible.builtin.include_tasks: ../tasks/reconcile-resources.yml
+      vars:
+        generate_kubeconfigs_present_users: []
+        _generate_kubeconfigs_desired_policies:
+          - name: "{{ 'a' * 63 }}"
+
+    - name: Check that an overlong policy name is rejected
+      block:
+        - name: Reconcile with an overlong policy name
+          ansible.builtin.include_tasks: ../tasks/reconcile-resources.yml
+          vars:
+            generate_kubeconfigs_present_users: []
+            _generate_kubeconfigs_desired_policies:
+              - name: "{{ 'a' * 64 }}"
+        - name: Fail if the overlong name was accepted
+          ansible.builtin.fail:
+            msg: An overlong policy name should have been rejected
+      rescue:
+        - name: Verify the length assertion rejected the name
+          ansible.builtin.assert:
+            that:
+              - (ansible_failed_result.results | default([]) | map(attribute='assertion') | list) == ['item.name | length <= 63']
