@@ -8,13 +8,16 @@
 - name: Collect desired user resources for this cluster
   vars:
     _name: "{{ item.0.serviceaccount_name | default(item.0.name, true) }}"
-    _namespace: "{{ item.1.namespace | default('default', true) }}"
+    _namespaces: "{{ [item.1.namespace | default([], true)] | flatten }}"
+    _namespace: "{{ _namespaces | first | default('default', true) }}"
     _scoped: "{{ item.1.namespaces | default([]) | length > 0 }}"
   ansible.builtin.set_fact:
     _generate_kubeconfigs_desired_resources: >-
       {{ _generate_kubeconfigs_desired_resources
          + [['ServiceAccount', _name, _namespace]]
-         + ([] if _scoped else [['ClusterRoleBinding', _name, '']]) }}
+         + ([] if _scoped else
+            (['RoleBinding'] | product([_name], _namespaces) | map('list') | list
+             if _namespaces | length > 0 else [['ClusterRoleBinding', _name, '']])) }}
     _generate_kubeconfigs_desired_policies: >-
       {{ _generate_kubeconfigs_desired_policies
          + ([{'name': 'generate-kubeconfigs-' ~ ([item.0.name, _name, item.1] | to_json | hash('sha256'))[:40],
