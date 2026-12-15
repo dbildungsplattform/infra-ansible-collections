@@ -17,6 +17,7 @@ gitlab_registries: {}
 #       FOO: {op_item: Foo, op_field: password, masked: true, hidden: true, protected: true}
 #       BAR: {value: literal}
 gitlab_projects: {}
+gitlab_groups: {}
 
 gitlab_docker_auth_variable: DOCKER_AUTH_CONFIG
 gitlab_docker_auth_protected: false

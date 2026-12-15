@@ -6,6 +6,7 @@
     fail_msg: "Project {{ item.0.key }} references undefined registry '{{ item.1 }}'"
     quiet: true
   loop: "{{ gitlab_projects | dict2items | subelements('value.docker_registries', skip_missing=True) }}"
+  no_log: true
   loop_control:
     label: "{{ item.0.key }} -> {{ item.1 }}"
 
@@ -16,6 +17,7 @@
     fail_msg: "Group {{ item.0.key }} references undefined registry '{{ item.1 }}'"
     quiet: true
   loop: "{{ gitlab_groups | dict2items | subelements('value.docker_registries', skip_missing=True) }}"
+  no_log: true
   loop_control:
     label: "{{ item.0.key }} -> {{ item.1 }}"
 
