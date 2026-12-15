@@ -15,6 +15,6 @@
         name: before_rollout_checks
       vars:
         before_rollout_checks_stale_enabled: false
-        before_rollout_checks_scope_enabled: false
+        before_rollout_checks_scope_enabled: true
         before_rollout_checks_lock_enabled: true
         before_rollout_checks_lock_acquire: true
