@@ -29,7 +29,7 @@ Requires: `community.general` collection, the 1Password `op` CLI (signed in), an
         docker_registries: [registry.example.com, ghcr.io]
         variables:
           SENTRY_TOKEN: {op_item: Sentry, op_field: token}
-          REGION: {value: eu, masked: false}
+          REGION: {value: eu, masked: false, hidden: false}
       group-b:
         docker_registries: [ghcr.io]
   roles:
@@ -39,6 +39,6 @@ Requires: `community.general` collection, the 1Password `op` CLI (signed in), an
 Each project gets `DOCKER_AUTH_CONFIG` = `{"auths": {"<registry>": {"auth": base64(user:token)}}}`
 containing only its listed registries. Referencing an undefined registry fails the play.
 
-Extra variables default to `masked: true`, `protected: false`, `env_var`, scope `*`.
+Extra variables default to `masked: true`, `hidden: true`, `protected: false`, `env_var`, scope `*`.
 See `defaults/main.yml` for all options (`gitlab_purge_variables`, `gitlab_docker_auth_protected`, ...).
 Note: JSON auth configs cannot be masked by GitLab; secret tasks use `no_log`.

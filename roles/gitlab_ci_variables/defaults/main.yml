@@ -14,7 +14,7 @@ gitlab_registries: {}
 #   group/project-a:
 #     docker_registries: [registry.example.com]
 #     variables:
-#       FOO: {op_item: Foo, op_field: password, masked: true, protected: true}
+#       FOO: {op_item: Foo, op_field: password, masked: true, hidden: true, protected: true}
 #       BAR: {value: literal}
 gitlab_projects: {}
 
