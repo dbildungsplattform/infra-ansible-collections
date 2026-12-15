@@ -302,6 +302,13 @@ services:
       - SMTP_STARTTLS_AUTO={{ scalelite_greenlight_smtp_auth | lower }}
       - SMTP_SENDER_EMAIL={{ scalelite_greenlight_smtp_sender }}
 {% endif %}
+{% if _scalelite_greenlight_oidc_enabled %}
+      - OPENID_CONNECT_CLIENT_ID=${OPENID_CONNECT_CLIENT_ID}
+      - OPENID_CONNECT_CLIENT_SECRET=${OPENID_CONNECT_CLIENT_SECRET}
+      - OPENID_CONNECT_ISSUER={{ scalelite_greenlight_oidc_issuer }}
+      - OPENID_CONNECT_REDIRECT={{ scalelite_greenlight_oidc_redirect }}
+{% endif %}
+
     volumes:
       - {{ scalelite_docker_volumes_folder }}/greenlight/main:/usr/src/app/storage:rw
 {% if scalelite_clamav_enabled %}

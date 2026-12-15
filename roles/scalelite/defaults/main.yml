@@ -38,6 +38,13 @@ scalelite_greenlight_extra_instances: []
 scalelite_greenlight_default_locale: de
 scalelite_greenlight_log_level: warn
 scalelite_greenlight_allow_mail_notifications: true
+scalelite_greenlight_csp_form_action: "'self'"
+# oidc only supported for main instance for now
+scalelite_greenlight_oidc_client_id: ""
+scalelite_greenlight_oidc_client_secret: ""
+scalelite_greenlight_oidc_issuer: ""
+scalelite_greenlight_oidc_redirect: "https://{{ scalelite_host }}/greenlight"
+
 # scalelite_greenlight_smtp_server:
 # scalelite_greenlight_smtp_port:
 # scalelite_greenlight_smtp_domain:
