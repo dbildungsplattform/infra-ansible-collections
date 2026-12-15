@@ -1,7 +1,7 @@
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
 metadata:
-  name: {{ item.name }}
+  name: {{ item.name[:63] }}
   labels:
     app.kubernetes.io/managed-by: generate-kubeconfigs
 spec:
