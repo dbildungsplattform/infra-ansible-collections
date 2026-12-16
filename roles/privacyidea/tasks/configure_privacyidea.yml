@@ -31,6 +31,13 @@
 # The 'pi-manage create_tables' command only creates new database tables if they do not already exist
 # It will not modify or overwrite any existing tables.
 - name: Create database tables
+  register: privacyidea_create_tables
+  failed_when: >
+    privacyidea_create_tables.rc != 0 and
+    'already holds a schema revision stamp' not in
+    ((privacyidea_create_tables.stdout | default('')) ~
+     (privacyidea_create_tables.stderr | default('')))
+  changed_when: privacyidea_create_tables.rc == 0
   command: "{{ privacyidea_dir }}/virtualenv/bin/pi-manage setup create_tables --no-stamp"
 
 - name: Ensure database schema is up to date
