@@ -84,7 +84,7 @@
 
     - name: Write token to 1Password
       dbildungscloud.onepwd.item:
-        service_account_token: "{{ op_credentials.OP_SERVICE_ACCOUNT_TOKEN }}"
+        service_account_token: "{{ op_credentials.op_credentials.OP_SERVICE_ACCOUNT_TOKENE_ACCOUNT_TOKEN }}"
         vault: "{{ instance_vault }}"
         name: "{{ _item_name }}"
         session_shorthand: ansible-run

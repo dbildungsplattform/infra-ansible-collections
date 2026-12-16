@@ -73,10 +73,10 @@
     - name: Check that the 1Password token is set
       ansible.builtin.assert:
         that:
-          - OP_SERVICE_ACCOUNT_TOKEN is defined
-          - OP_SERVICE_ACCOUNT_TOKEN is string
-          - OP_SERVICE_ACCOUNT_TOKEN | length > 0
-        fail_msg: "OP_SERVICE_ACCOUNT_TOKEN must be defined as a non-empty string. Please set one in your ansible vault."
+          - op_credentials.OP_SERVICE_ACCOUNT_TOKEN is defined
+          - op_credentials.OP_SERVICE_ACCOUNT_TOKEN is string
+          - op_credentials.OP_SERVICE_ACCOUNT_TOKEN | length > 0
+        fail_msg: "op_credentials.OP_SERVICE_ACCOUNT_TOKEN must be defined as a non-empty string. Please set one in your ansible vault."
         quiet: true
       when: before_rollout_checks_op_token_required | bool
 

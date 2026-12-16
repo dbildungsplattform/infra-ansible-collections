@@ -12,10 +12,10 @@
     - group_names | intersect(before_rollout_checks_local_allowed_groups) | length == 0
     - not before_rollout_checks_force_local_rollout | bool
 
-- name: Check that OP_SERVICE_ACCOUNT_TOKEN is defined
+- name: Check that op_credentials.OP_SERVICE_ACCOUNT_TOKEN is defined
   ansible.builtin.assert:
-    that: "OP_SERVICE_ACCOUNT_TOKEN | default('') | length > 0"
-    fail_msg: "OP_SERVICE_ACCOUNT_TOKEN must be defined. Please set one in your ansible vault."
+    that: "op_credentials.OP_SERVICE_ACCOUNT_TOKEN | default('') | length > 0"
+    fail_msg: "op_credentials.OP_SERVICE_ACCOUNT_TOKEN must be defined. Please set one in your ansible vault."
   when: before_rollout_checks_op_token_required | bool
 
 - name: Check that every host has the project and stage variables

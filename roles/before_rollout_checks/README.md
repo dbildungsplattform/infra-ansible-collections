@@ -21,7 +21,7 @@ Checks run in this order: asserts, scope, stale branch, lock.
 
 ### Scope checks
 - **Local guard:** a non-AWX run (`awx_job_id` undefined) without check mode (`-C`) fails unless the host is in a group listed in `before_rollout_checks_local_allowed_groups`. Override in an emergency with `-e "{before_rollout_checks_force_local_rollout: True}"`.
-- **1Password token:** `OP_SERVICE_ACCOUNT_TOKEN` must be a non-empty string (disable with `before_rollout_checks_op_token_required: false`).
+- **1Password token:** `op_credentials.OP_SERVICE_ACCOUNT_TOKEN` must be a non-empty string (disable with `before_rollout_checks_op_token_required: false`).
 - **Single stage / single project:** all hosts in the play must share the same `stage` and the same `project`.
 
 These checks inspect `ansible_play_hosts_all`, so the role must be applied in the play that targets the real rollout hosts. In a `localhost`-only play they always pass.
@@ -59,7 +59,7 @@ All variables are prefixed with `before_rollout_checks_`.
 | `lock_enabled` | `false` | Check the rollout lock |
 | `local_allowed_groups` | `[]` | Inventory groups where local non-check rollouts are allowed. **Set per project** |
 | `force_local_rollout` | `force_local_rollout` or `false` | Skip the local guard |
-| `op_token_required` | `true` | Require `OP_SERVICE_ACCOUNT_TOKEN` |
+| `op_token_required` | `true` | Require `op_credentials.OP_SERVICE_ACCOUNT_TOKEN` |
 | `remote_name` | `origin` | Git remote (local runs) |
 | `remote_branch` | `main` | Branch to compare against |
 | `repo_url` | `""` | Clone URL, **required on AWX** |

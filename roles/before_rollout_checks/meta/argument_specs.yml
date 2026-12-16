@@ -22,7 +22,7 @@ argument_specs:
         default: false
       before_rollout_checks_op_token_required:
         type: bool
-        description: "Require OP_SERVICE_ACCOUNT_TOKEN to be defined."
+        description: "Require op_credentials.OP_SERVICE_ACCOUNT_TOKEN to be defined."
         default: true
       before_rollout_checks_stale_enabled:
         type: bool
