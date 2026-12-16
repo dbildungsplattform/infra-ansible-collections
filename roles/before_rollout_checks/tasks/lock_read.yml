@@ -19,7 +19,7 @@
     msg: "Unexpected error when reading the lock: {{ _before_rollout_checks_lock_read.msg | default(_before_rollout_checks_lock_read) }}"
   when:
     - _before_rollout_checks_lock_read.contents is not defined
-    - "'does not exist' not in (_before_rollout_checks_lock_read.msg | default(''))"
+    - "_before_rollout_checks_lock_read.msg | default('') != 'Key ' ~ before_rollout_checks_lock_object ~ ' does not exist.'"
 
 - name: Set lock facts
   ansible.builtin.set_fact:
