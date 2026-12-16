@@ -104,6 +104,7 @@ Booleans may be real booleans or strings such as `true`/`false`/`yes`/`no` (as p
     - name: Run the pre-rollout checks
       ansible.builtin.include_role:
         name: before_rollout_checks
+      tags: always
       vars:
         before_rollout_checks_local_allowed_groups: [project_dev]
         before_rollout_checks_repo_url: "{{ project_repo_url }}"
