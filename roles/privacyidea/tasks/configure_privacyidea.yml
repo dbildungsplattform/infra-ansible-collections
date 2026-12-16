@@ -41,7 +41,7 @@
   command: "{{ privacyidea_dir }}/virtualenv/bin/pi-manage setup create_tables --no-stamp"
 
 - name: Ensure database schema is up to date
-  command: "{{ privacyidea_dir }}/virtualenv/bin/privacyidea-schema-upgrade -d {{ privacyidea_dir }}/virtualenv/lib/privacyidea/migrations/"
+  command: "{{ privacyidea_dir }}/virtualenv/bin/pi-manage db upgrade"
   environment:
     PATH: "{{ privacyidea_dir }}/virtualenv/bin:{{ ansible_env.PATH }}"
   notify: restart uwsgi
