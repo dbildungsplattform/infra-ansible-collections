@@ -1,0 +1,8 @@
+---
+galaxy_info:
+  role_name: gitlab_ci_variables
+  description: Manage GitLab CI project variables from 1Password, incl. multi-registry DOCKER_AUTH_CONFIG
+  license: MIT
+  min_ansible_version: "2.14"
+  galaxy_tags: [gitlab, onepassword, docker]
+dependencies: []
