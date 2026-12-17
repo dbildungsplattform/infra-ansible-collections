@@ -57,6 +57,7 @@ permissions:
 present_users:
   - name: "my_user"
     serviceaccount_name: "my-user-sa"           # Optional, defaults to `name`
+    serviceaccount_namespace: "default"         # Optional, defaults to `default`
     permissions: "{{ permissions.my_user }}"
 ```
 
@@ -67,7 +68,9 @@ present_users:
 | `proxy_url` | string | *unset* | Proxy URL for cluster access |
 | `proxy_headers` | dict | *unset* | Extra proxy headers |
 | `generate_new_token` | bool | `false` | Force rotation of existing service account tokens |
-| `serviceaccount_namespace` | string | *required* | Namespace for the service account |
+
+Permissions with a singular `namespace` do not receive ClusterRoleBindings from this role.
+Use `generate_kubeconfigs` to create their namespace-specific RoleBindings.
 
 ## Example Usage
 

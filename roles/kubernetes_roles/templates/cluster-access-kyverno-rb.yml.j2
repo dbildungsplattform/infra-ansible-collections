@@ -49,11 +49,13 @@ spec:
             "subjects": dyn([
 {% for user in present_users %}
 {% for kube in user.permissions.kubernetes | default([]) | selectattr('role', 'equalto', item.1.role) | selectattr('hosts', 'equalto', item.1.hosts) %}
+{% if kube.namespaces | default([]) == item.1.namespaces and kube.namespace_excludes | default([]) == item.1.namespace_excludes | default([]) %}
               dyn({
                 "kind": dyn("ServiceAccount"),
                 "name": dyn("{{ user.serviceaccount_name | default(user.name, true) }}"),
-                "namespace": dyn("{{ item.1.namespace | default('default', true) }}")
+                "namespace": dyn("{{ user.serviceaccount_namespace | default('default', true) }}")
               }),
+{% endif %}
 {% endfor %}
 {% endfor %}
             ])

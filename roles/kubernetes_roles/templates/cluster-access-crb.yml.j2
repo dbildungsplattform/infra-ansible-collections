@@ -5,9 +5,11 @@ metadata:
 subjects:
 {% for user in present_users %}
 {% for kube in user.permissions.kubernetes | default([]) | selectattr('role', 'equalto', item.1.role) | selectattr('hosts', 'equalto', item.1.hosts) %}
+{% if kube.namespace is not defined and kube.namespaces | default([]) | length == 0 %}
 - kind: ServiceAccount
   name: {{ user.serviceaccount_name | default(user.name, true) }}
-  namespace: {{ item.1.namespace | default('default', true) }}
+  namespace: {{ user.serviceaccount_namespace | default('default', true) }}
+{% endif %}
 {% endfor %}
 {% endfor %}
 roleRef:

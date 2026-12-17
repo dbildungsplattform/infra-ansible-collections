@@ -5,6 +5,7 @@
   vars:
     generate_kubeconfigs_present_users:
       - name: alice
+        serviceaccount_namespace: accounts
         permissions:
           kubernetes:
             - hosts: localhost
@@ -46,6 +47,18 @@
             - hosts: localhost
               role: reader
               namespace: service-accounts
+      - name: heidi
+        permissions:
+          kubernetes:
+            - hosts: localhost
+              role: reader
+              namespace: [dev, test]
+            - hosts: localhost
+              role: writer
+              namespace: [test, dev]
+            - hosts: localhost
+              role: reader
+              namespace: [prod]
     generate_kubeconfigs_user_resources:
       results:
         - resources:
@@ -56,17 +69,30 @@
             - {kind: ServiceAccount, metadata: {name: dave, namespace: default}}
             - {kind: ServiceAccount, metadata: {name: eve, namespace: default}}
             - {kind: ServiceAccount, metadata: {name: unrelated, namespace: default}}
+            - {kind: ServiceAccount, metadata: {name: heidi, namespace: dev}}
+            - {kind: ServiceAccount, metadata: {name: heidi, namespace: test}}
         - resources:
             - {kind: RoleBinding, metadata: {name: alice, namespace: team}}
             - {kind: RoleBinding, metadata: {name: alice, namespace: other}}
             - {kind: RoleBinding, metadata: {name: alice, namespace: old}}
             - {kind: RoleBinding, metadata: {name: shared, namespace: old}}
+            - {kind: RoleBinding, metadata: {name: grace, namespace: service-accounts}}
+            - {kind: RoleBinding, metadata: {name: heidi, namespace: dev}}
+            - {kind: RoleBinding, metadata: {name: heidi, namespace: test}}
+            - {kind: RoleBinding, metadata: {name: heidi, namespace: old}}
+            - kind: RoleBinding
+              metadata:
+                name: "{{ 'generate-kubeconfigs-' ~ (['heidi', 'old-role'] | to_json | hash('sha256'))[:40] }}"
+                namespace: old
+                labels: {"generate-kubeconfigs/user": "{{ ('heidi' | hash('sha256'))[:40] }}"}
         - resources:
             - {kind: ClusterRoleBinding, metadata: {name: alice}}
             - {kind: ClusterRoleBinding, metadata: {name: shared}}
             - {kind: ClusterRoleBinding, metadata: {name: dave}}
             - {kind: ClusterRoleBinding, metadata: {name: eve}}
             - {kind: ClusterRoleBinding, metadata: {name: frank}}
+            - {kind: ClusterRoleBinding, metadata: {name: grace}}
+            - {kind: ClusterRoleBinding, metadata: {name: heidi}}
   tasks:
     - name: Add a second cluster to inventory
       ansible.builtin.add_host:
@@ -78,7 +104,7 @@
     - name: Verify the complete desired permission set is preserved
       ansible.builtin.assert:
         that:
-          - _generate_kubeconfigs_obsolete_resources | length == 11
+          - _generate_kubeconfigs_obsolete_resources | length == 23
           - "{'kind': 'ServiceAccount', 'metadata': {'name': 'alice', 'namespace': 'default'}} in _generate_kubeconfigs_obsolete_resources"
           - "{'kind': 'ServiceAccount', 'metadata': {'name': 'dave', 'namespace': 'default'}} in _generate_kubeconfigs_obsolete_resources"
           - "{'kind': 'RoleBinding', 'metadata': {'name': 'alice', 'namespace': 'old'}} in _generate_kubeconfigs_obsolete_resources"
@@ -92,8 +118,20 @@
           - "{'kind': 'ClusterRoleBinding', 'metadata': {'name': 'frank'}} in _generate_kubeconfigs_obsolete_resources"
           - "['ServiceAccount', 'frank', 'default'] in _generate_kubeconfigs_desired_resources"
           - "['ClusterRoleBinding', 'frank', ''] not in _generate_kubeconfigs_desired_resources"
-          - "['ServiceAccount', 'grace', 'service-accounts'] in _generate_kubeconfigs_desired_resources"
-          - "['ClusterRoleBinding', 'grace', ''] in _generate_kubeconfigs_desired_resources"
+          - "['ServiceAccount', 'grace', 'default'] in _generate_kubeconfigs_desired_resources"
+          - "['ClusterRoleBinding', 'grace', ''] not in _generate_kubeconfigs_desired_resources"
+          - "['RoleBinding', 'generate-kubeconfigs-' ~ (['grace', 'reader'] | to_json | hash('sha256'))[:40], 'service-accounts'] in _generate_kubeconfigs_desired_resources"
+          - "['ServiceAccount', 'heidi', 'default'] in _generate_kubeconfigs_desired_resources"
+          - "['RoleBinding', 'generate-kubeconfigs-' ~ (['heidi', 'reader'] | to_json | hash('sha256'))[:40], 'dev'] in _generate_kubeconfigs_desired_resources"
+          - "['RoleBinding', 'generate-kubeconfigs-' ~ (['heidi', 'reader'] | to_json | hash('sha256'))[:40], 'prod'] in _generate_kubeconfigs_desired_resources"
+          - "['RoleBinding', 'generate-kubeconfigs-' ~ (['heidi', 'writer'] | to_json | hash('sha256'))[:40], 'dev'] in _generate_kubeconfigs_desired_resources"
+          - "['RoleBinding', 'generate-kubeconfigs-' ~ (['heidi', 'writer'] | to_json | hash('sha256'))[:40], 'test'] in _generate_kubeconfigs_desired_resources"
+          - "['ClusterRoleBinding', 'heidi', ''] not in _generate_kubeconfigs_desired_resources"
+          - "{'kind': 'ServiceAccount', 'metadata': {'name': 'heidi', 'namespace': 'test'}} in _generate_kubeconfigs_obsolete_resources"
+          - "{'kind': 'RoleBinding', 'metadata': {'name': 'heidi', 'namespace': 'old'}} in _generate_kubeconfigs_obsolete_resources"
+          - _generate_kubeconfigs_obsolete_resources | selectattr('metadata.name', 'equalto', 'generate-kubeconfigs-' ~ (['heidi', 'old-role'] | to_json | hash('sha256'))[:40]) | list | length == 1
+          - "{'kind': 'ClusterRoleBinding', 'metadata': {'name': 'grace'}} in _generate_kubeconfigs_obsolete_resources"
+          - "{'kind': 'ClusterRoleBinding', 'metadata': {'name': 'heidi'}} in _generate_kubeconfigs_obsolete_resources"
           - _generate_kubeconfigs_desired_policies | length == 3
           - _generate_kubeconfigs_desired_policies | map(attribute='name') | map('length') | max <= 63
 
@@ -110,7 +148,7 @@
           - policy.spec.rules[0].generate.namespace == ('{' ~ '{request.object.metadata.name}' ~ '}')
           - policy.spec.rules[0].generate.synchronize
           - policy.spec.rules[0].generate.data.roleRef.name == 'reader'
-          - policy.spec.rules[0].generate.data.subjects[0].namespace == 'team'
+          - policy.spec.rules[0].generate.data.subjects[0].namespace == 'accounts'
           - policy.spec.rules[0].generate.data.subjects[0].name == 'alice'
 
     - name: Verify default service account namespace and optional exclusions
@@ -123,6 +161,46 @@
           - policy.spec.rules[0].exclude is not defined
           - policy.spec.rules[0].generate.data.subjects[0].namespace == 'default'
 
+    - name: Verify companion role excludes namespace-scoped subjects from cluster-wide bindings
+      vars:
+        item: [{key: developers}, {hosts: localhost, role: reader}]
+        present_users:
+          - name: scoped
+            permissions:
+              kubernetes:
+                - {hosts: localhost, role: reader, namespace: dev}
+          - name: wide
+            serviceaccount_namespace: accounts
+            permissions:
+              kubernetes:
+                - {hosts: localhost, role: reader}
+        binding: "{{ lookup('template', '../../kubernetes_roles/templates/cluster-access-crb.yml.j2') | from_yaml }}"
+      ansible.builtin.assert:
+        that:
+          - binding.subjects | length == 1
+          - binding.subjects[0].name == 'wide'
+          - binding.subjects[0].namespace == 'accounts'
+
+    - name: Verify companion policy excludes users with different scopes
+      vars:
+        item: [{key: developers}, {hosts: localhost, role: reader, namespaces: "team-.*"}]
+        present_users:
+          - name: scoped
+            permissions:
+              kubernetes:
+                - {hosts: localhost, role: reader, namespace: dev}
+          - name: matching
+            serviceaccount_namespace: accounts
+            permissions:
+              kubernetes:
+                - {hosts: localhost, role: reader, namespaces: "team-.*"}
+        policy: "{{ lookup('template', '../../kubernetes_roles/templates/cluster-access-kyverno-rb.yml.j2') }}"
+      ansible.builtin.assert:
+        that:
+          - '"dyn(\"matching\")" in policy'
+          - '"dyn(\"accounts\")" in policy'
+          - '"dyn(\"scoped\")" not in policy'
+
     - name: Save desired policies for idempotence check
       ansible.builtin.set_fact:
         expected_policies: "{{ _generate_kubeconfigs_desired_policies }}"
@@ -133,14 +211,47 @@
         generate_kubeconfigs_user_resources:
           results:
             - resources:
-                - {kind: ServiceAccount, metadata: {name: alice, namespace: team}}
-                - {kind: ClusterRoleBinding, metadata: {name: shared}}
+                - {kind: ServiceAccount, metadata: {name: alice, namespace: accounts}}
+                - kind: ClusterRoleBinding
+                  metadata:
+                    name: "{{ 'generate-kubeconfigs-' ~ (['shared', 'reader'] | to_json | hash('sha256'))[:40] }}"
+                    labels: {"generate-kubeconfigs/user": "{{ ('shared' | hash('sha256'))[:40] }}"}
+                - {kind: ServiceAccount, metadata: {name: heidi, namespace: default}}
+                - kind: RoleBinding
+                  metadata:
+                    name: "{{ 'generate-kubeconfigs-' ~ (['heidi', 'writer'] | to_json | hash('sha256'))[:40] }}"
+                    namespace: dev
+                    labels: {"generate-kubeconfigs/user": "{{ ('heidi' | hash('sha256'))[:40] }}"}
 
     - name: Verify reconciliation is idempotent
       ansible.builtin.assert:
         that:
           - _generate_kubeconfigs_obsolete_resources | length == 0
           - _generate_kubeconfigs_desired_policies == expected_policies
+
+    - name: Reconcile a reordered namespace list
+      ansible.builtin.include_tasks: ../tasks/reconcile-resources.yml
+      vars:
+        generate_kubeconfigs_present_users:
+          - name: heidi
+            permissions:
+              kubernetes:
+                - {hosts: localhost, role: reader, namespace: [test, dev, prod]}
+        generate_kubeconfigs_user_resources:
+          results:
+            - resources:
+                - {kind: ServiceAccount, metadata: {name: heidi, namespace: default}}
+                - kind: RoleBinding
+                  metadata:
+                    name: "{{ 'generate-kubeconfigs-' ~ (['heidi', 'reader'] | to_json | hash('sha256'))[:40] }}"
+                    namespace: dev
+                    labels: {"generate-kubeconfigs/user": "{{ ('heidi' | hash('sha256'))[:40] }}"}
+
+    - name: Verify reordered scopes retain the same account and binding
+      ansible.builtin.assert:
+        that:
+          - _generate_kubeconfigs_obsolete_resources | length == 0
+          - "['ServiceAccount', 'heidi', 'default'] in _generate_kubeconfigs_desired_resources"
 
     - name: Accept a policy name at the length limit
       ansible.builtin.include_tasks: ../tasks/reconcile-resources.yml
