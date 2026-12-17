@@ -1,3 +1,10 @@
 scalelite_postgres_current_datadir_major: 0 # to be overwritten by set_fact in tasks/postgres_upgrade.yml
 scalelite_postgres_current_image_major: "{{ scalelite_postgres_image | regex_search('.+?:(\\d+).*', '\\1') | first | int }}"
 scalelite_postgres_needs_upgrade: "{{ scalelite_postgres_current_datadir_major != 0 and scalelite_postgres_current_datadir_major < scalelite_postgres_current_image_major }}"
+
+_scalelite_greenlight_oidc_enabled: "{{
+    scalelite_greenlight_oidc_client_id | length > 0 and
+    scalelite_greenlight_oidc_client_secret | length > 0 and
+    scalelite_greenlight_oidc_issuer | length > 0 and
+    scalelite_greenlight_oidc_redirect | length > 0
+  }}"

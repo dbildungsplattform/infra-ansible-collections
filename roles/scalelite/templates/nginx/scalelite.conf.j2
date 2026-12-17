@@ -9,7 +9,7 @@ server {
   }
 
   location / {
-    return  301 https://$host$request_uri;
+    return 301 https://$host$request_uri;
   }
 }
 
@@ -84,7 +84,7 @@ server {
     return 301 {{ instance_redirect_url }};
   }
 {% endif %}
-  {{ lookup('template', 'nginx/scalelite/greenlight.nginx.j2',template_vars={'scalelite_greenlight_container': 'greenlight-' ~ instance.name}) | indent(2) }}
+  {{ lookup('template', 'nginx/scalelite/greenlight.nginx.j2',template_vars={'scalelite_greenlight_container': 'greenlight-' ~ instance.name, 'scalelite_greenlight_csp_form_action': instance.csp_form_action | default('\'self\'') }) | indent(2) }}
 }
 {% endfor %}
 {% endif %}
