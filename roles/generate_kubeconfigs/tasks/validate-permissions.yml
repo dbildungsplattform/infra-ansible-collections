@@ -1,0 +1,26 @@
+---
+# An empty host pattern makes lookup('inventory_hostnames', '') return every host,
+# which would silently grant the permission on all clusters. Fail instead.
+- name: Validate hosts of Kubernetes permissions
+  ansible.builtin.assert:
+    that:
+      - item.1.hosts is defined
+      - item.1.hosts is string
+      - item.1.hosts | trim | length > 0
+    fail_msg: "User {{ item.0.name }} has a Kubernetes permission without a valid 'hosts' pattern (role: {{ item.1.role | default('unset') }})"
+    quiet: true
+  loop: "{{ generate_kubeconfigs_present_users | subelements('permissions.kubernetes', skip_missing=True) }}"
+  loop_control:
+    label: "{{ item.0.name }}"
+
+- name: Validate hosts of Kubernetes roles
+  ansible.builtin.assert:
+    that:
+      - item.hosts is defined
+      - item.hosts is string
+      - item.hosts | trim | length > 0
+    fail_msg: "Kubernetes role {{ item.name }} has no valid 'hosts' pattern"
+    quiet: true
+  loop: "{{ generate_kubeconfigs_kubernetes_roles }}"
+  loop_control:
+    label: "{{ item.name }}"

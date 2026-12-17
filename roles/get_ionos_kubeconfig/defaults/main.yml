@@ -1,2 +1,6 @@
 ---
-proxy_domain: ""
+get_ionos_kubeconfig_proxy_domain: "{{ proxy_domain | default('') }}"
+get_ionos_kubeconfig_proxy_port: "{{ proxy_port }}"
+get_ionos_kubeconfig_proxy_user: "{{ proxy_user }}"
+get_ionos_kubeconfig_proxy_pass: "{{ proxy_pass }}"
+get_ionos_kubeconfig_ignore_proxy: "{{ ignore_proxy | default(false) }}"
