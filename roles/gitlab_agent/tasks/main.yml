@@ -2,6 +2,36 @@
 - name: "Import asserts"
   ansible.builtin.import_tasks: "assert.yml"
 
+- name: "Configure gitlab"
+  ansible.builtin.import_tasks: "configure_gitlab.yml"
+  when: gitlab_agent_configure_gitlab
+
+- name: Create namespace for gitlab agent
+  kubernetes.core.k8s:
+    state: present
+    kubeconfig: "{{ kubeconfig }}"
+    proxy: "{{ proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ proxy_headers | default(omit, true) }}"
+    api_version: v1
+    name: "{{ item.namespace }}"
+    kind: Namespace
+  loop_control:
+    label: "{{ item.namespace }}"
+  loop: "{{ _gitlab_agent_instances_with_defaults }}"
+
+- name: Create target namespace for gitlab agent
+  kubernetes.core.k8s:
+    state: present
+    kubeconfig: "{{ kubeconfig }}"
+    proxy: "{{ proxy_url | default(omit, true) }}"
+    proxy_headers: "{{ proxy_headers | default(omit, true) }}"
+    api_version: v1
+    name: "{{ item.target_namespace }}"
+    kind: Namespace
+  loop_control:
+    label: "{{ item.target_namespace }}"
+  loop: "{{ _gitlab_agent_instances_with_defaults }}"
+
 - name: "Add gitlab chart repo"
   kubernetes.core.helm_repository:
     name: "{{ gitlab_agent_chart_repo_name }}"

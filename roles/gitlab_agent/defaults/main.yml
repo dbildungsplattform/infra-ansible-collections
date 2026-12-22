@@ -30,3 +30,9 @@ gitlab_agent_instances: []
 #    service_account_name: "" # optional, defaults to '' (empty -> generated via helm)
 
 gitlab_agent_service_monitor_enabled: true
+
+gitlab_agent_configure_gitlab: false
+gitlab_agent_rotate_tokens: false
+_agent_name: "{{ project }}-{{ stage }}-{{ instance }}-application"
+_item_name: "gitlab-agent-application"
+_gitlab_api: "{{ gitlab_agent_gitlab_url }}/api/v4/projects/{{ gitlab_agent_gitlab_project | string | urlencode | replace('/', '%2F') }}"

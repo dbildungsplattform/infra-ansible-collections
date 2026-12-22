@@ -32,10 +32,17 @@
 # It will not modify or overwrite any existing tables.
 - name: Create database tables
   command: "{{ privacyidea_dir }}/virtualenv/bin/pi-manage setup create_tables --no-stamp"
+  register: privacyidea_create_tables
+  failed_when: >
+    privacyidea_create_tables.rc != 0 and
+    'already holds a schema revision stamp' not in
+    ((privacyidea_create_tables.stdout | default('')) ~
+     (privacyidea_create_tables.stderr | default('')))
+  changed_when: privacyidea_create_tables.rc == 0
   when: is_main_node
 
 - name: Ensure database schema is up to date
-  command: "{{ privacyidea_dir }}/virtualenv/bin/privacyidea-schema-upgrade -d {{ privacyidea_dir }}/virtualenv/lib/privacyidea/migrations/"
+  command: "{{ privacyidea_dir }}/virtualenv/bin/pi-manage db upgrade"
   environment:
     PATH: "{{ privacyidea_dir }}/virtualenv/bin:{{ ansible_env.PATH }}"
   when: is_main_node

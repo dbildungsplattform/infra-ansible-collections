@@ -288,6 +288,7 @@ services:
       - REDIS_URL=redis://${GREENLIGHT_REDIS_USER}:${GREENLIGHT_REDIS_SECRET}@redis-greenlight:6379
       - CLAMAV_SCANNING={{ scalelite_clamav_enabled | string | lower }}
       - CLAMAV_DAEMONIZE=true
+      - URL_HOST={{ scalelite_host }}
 {% if scalelite_greenlight_phone_number | length > 0 %}
       - VOICE_BRIDGE_PHONE_NUMBER={{ scalelite_greenlight_phone_number }}
 {% endif %}
@@ -301,6 +302,13 @@ services:
       - SMTP_STARTTLS_AUTO={{ scalelite_greenlight_smtp_auth | lower }}
       - SMTP_SENDER_EMAIL={{ scalelite_greenlight_smtp_sender }}
 {% endif %}
+{% if _scalelite_greenlight_oidc_enabled %}
+      - OPENID_CONNECT_CLIENT_ID=${OPENID_CONNECT_CLIENT_ID}
+      - OPENID_CONNECT_CLIENT_SECRET=${OPENID_CONNECT_CLIENT_SECRET}
+      - OPENID_CONNECT_ISSUER={{ scalelite_greenlight_oidc_issuer }}
+      - OPENID_CONNECT_REDIRECT={{ scalelite_greenlight_oidc_redirect }}
+{% endif %}
+
     volumes:
       - {{ scalelite_docker_volumes_folder }}/greenlight/main:/usr/src/app/storage:rw
 {% if scalelite_clamav_enabled %}
@@ -355,6 +363,7 @@ services:
       - REDIS_URL=redis://${GREENLIGHT_REDIS_{{ instance.name | upper | replace('-', '_') }}_USER}:${GREENLIGHT_REDIS_{{ instance.name | upper | replace('-', '_') }}_SECRET}@redis-{{ instance.name}}:6379
       - CLAMAV_SCANNING={{ scalelite_clamav_enabled | string | lower }}
       - CLAMAV_DAEMONIZE=true
+      - URL_HOST={{ instance.hostname }}
 {% if instance.phone_number is defined %}
       - VOICE_BRIDGE_PHONE_NUMBER={{ instance.phone_number }}
 {% endif %}
