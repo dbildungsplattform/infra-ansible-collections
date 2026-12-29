@@ -1,6 +1,6 @@
 # Repository guide
 
-This repository contains the `dbildungscloud.infra` Ansible collection. It provides infrastructure roles used by the `infra-schulcloud` repository, along with custom Ansible modules and playbooks.
+This repository contains the `dbildungscloud.infra` Ansible collection. It provides reusable infrastructure roles, along with custom Ansible modules and playbooks.
 
 ## Repository structure
 
@@ -96,10 +96,6 @@ This repository contains the `dbildungscloud.infra` Ansible collection. It provi
 | `victoriametrics_l` | Deploys long-term VictoriaMetrics storage and vmagent. |
 | `vmaas_basic` | Configures VM access, SSH hardening, and firewall rules. |
 | `wazuh_agent` | Installs and configures the Wazuh security agent. |
-
-### Terraform/OpenTofu modules
-
-No Terraform/OpenTofu modules are currently present in this repository.
 
 ## Keeping this overview current
 
