@@ -1,6 +1,6 @@
 # Repository guide
 
-This repository contains the `dbildungscloud.infra` Ansible collection. It provides infrastructure roles used by the `infra-schulcloud` repository, along with custom Ansible modules and playbooks.
+This repository contains the `dbildungscloud.infra` Ansible collection. It provides reusable infrastructure roles, along with custom Ansible modules and playbooks.
 
 ## Repository structure
 
@@ -34,10 +34,6 @@ This repository contains the `dbildungscloud.infra` Ansible collection. It provi
 ### Ansible roles
 
 `add_partition`, `autossh_tunnel`, `awx`, `backend_ingress`, `basic`, `before_rollout_checks`, `bettermarks_proxy`, `blackbox_exporter`, `clamav`, `cloudprober`, `collabora_installation`, `coturn`, `cronjob_s3_backup`, `delete_nodepools`, `freeswitch`, `get_ionos_kubeconfig`, `gitlab_agent`, `gitlab_ci_variables`, `haproxy`, `kubernetes_common`, `kubernetes_maintenance`, `kubernetes_monitoring`, `kubernetes_prometheus`, `kubernetes_roles`, `kyverno`, `loki`, `loki_load_tests`, `lvm`, `monitoring_bbb`, `monitoring_bbb_liveness_probe`, `monitoring_bbb_scrape_configs`, `multi_instance_onepassword`, `nfs`, `onepassword`, `owasp`, `postgres_config`, `privacyidea`, `privacyidea_ha`, `privacyidea_mariadb`, `resource_pool`, `restore`, `s3_create_bucket`, `scalelite`, `scalelite_server_management`, `server_monitoring`, `squid_proxy`, `squid_proxy_ha`, `sshd`, `swap`, `syslog`, `tls_auth_certificates`, `trivy_operator`, `users`, `victoriametrics`, `victoriametrics_l`, `vmaas_basic`, `wazuh_agent`.
-
-### Terraform/OpenTofu modules
-
-No Terraform/OpenTofu modules are currently present in this repository.
 
 ## Keeping this overview current
 
