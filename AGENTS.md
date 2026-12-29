@@ -103,7 +103,7 @@ Whenever an Ansible playbook, plugin module, or role is added, or Terraform/Open
 
 ## Testing
 
-Test role changes with Molecule before merging. The repository has `default`, `haproxy`, `swap`, and `vmaas_basic` scenarios. Run the default scenario with `molecule test`, or select a scenario with `molecule test -s <scenario>`. Some tasks may not be compatible with the scenario's container image; the README notes that such tasks can be excluded from Molecule runs with the `molecule-notest` tag.
+Pipeline tests must pass before merging.
 
 ## Instruction hierarchy
 
